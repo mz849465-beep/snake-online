@@ -4,20 +4,29 @@ const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
 
-// Раздаем статические файлы (ваш index.html) из текущей папки
+// Настройка Socket.IO с разрешением CORS (для работы в облаке)
+const io = new Server(server, {
+    cors: {
+        origin: "*",
+        methods: ["GET", "POST"]
+    }
+});
+
+// Сервер раздаёт файлы из корневой папки и папки public
+app.use(express.static(__dirname));
 app.use(express.static('public'));
 
-// Хранилище для лобби
+// Хранилище для активных игровых комнат
 const rooms = {};
 
 io.on('connection', (socket) => {
     console.log('Игрок подключился:', socket.id);
 
-    // Создание нового лобби (хост)
+    // Создание комнаты (Хост)
     socket.on('createRoom', (settings) => {
-        const roomId = Math.random().toString(36).substring(2, 8); // Короткий ID
+        // Генерируем случайный 6-значный ID для комнаты
+        const roomId = Math.random().toString(36).substring(2, 8);
         socket.join(roomId);
         
         rooms[roomId] = {
@@ -25,30 +34,32 @@ io.on('connection', (socket) => {
             players: {
                 [socket.id]: {
                     id: socket.id,
-                    snakeIndex: 0, // Индекс змейки в массиве на клиенте
+                    snakeIndex: 0, // Индекс змейки (0 - хост)
                     settings: settings
                 }
             }
         };
         
+        // Отправляем создателю ID комнаты
         socket.emit('roomCreated', roomId);
-        console.log(`Лобби ${roomId} создано хостом ${socket.id}`);
+        console.log(`Создано лобби: ${roomId}`);
     });
 
-    // Подключение к существующему лобби
+    // Подключение к комнате (Друг)
     socket.on('joinRoom', ({ roomId, playerColor }) => {
         const room = rooms[roomId];
         
         if (!room) {
-            return socket.emit('joinError', 'Лобби не найдено.');
+            return socket.emit('joinError', 'Лобби с таким ID не найдено.');
         }
         
+        // Проверка на лимит игроков (максимум 4)
         const playerCount = Object.keys(room.players).length;
         if (playerCount >= 4) {
             return socket.emit('joinError', 'Лобби заполнено (максимум 4 игрока).');
         }
 
-        // Назначаем змейке индекс (0 уже занят хостом)
+        // Ищем свободный индекс для змейки (1, 2 или 3)
         let assignedIndex = 1;
         const usedIndices = Object.values(room.players).map(p => p.snakeIndex);
         while (usedIndices.includes(assignedIndex) && assignedIndex < 4) {
@@ -59,37 +70,44 @@ io.on('connection', (socket) => {
         room.players[socket.id] = {
             id: socket.id,
             snakeIndex: assignedIndex,
-            color: playerColor
+            color: playerColor || '#2196f3'
         };
         
-        // Сообщаем всем в комнате, что игрок присоединился
+        // Оповещаем всех в комнате о новом игроке
         io.to(roomId).emit('playerJoined', {
             players: Object.values(room.players)
         });
         
-        console.log(`Игрок ${socket.id} присоединился к лобби ${roomId} (индекс змейки: ${assignedIndex})`);
+        console.log(`Игрок ${socket.id} подключился к комнате ${roomId}`);
     });
 
-    // Пересылка движений от игрока всем остальным в лобби
+    // Пересылка движений
     socket.on('playerMove', ({ roomId, snakeIndex, direction }) => {
-        // Отправляем всем в комнате, КРОМЕ отправителя
+        // Отправляем всем в комнате, кроме отправителя
         socket.to(roomId).emit('opponentMoved', { snakeIndex, direction });
+    });
+
+    // Пересылка спавна яблок (если яблоко создал хост)
+    socket.on('spawnApple', ({ roomId, apple }) => {
+        socket.to(roomId).emit('serverSpawnApple', apple);
     });
 
     // Обработка отключения
     socket.on('disconnect', () => {
         console.log('Игрок отключился:', socket.id);
-        // Находим и удаляем игрока из всех лобби
         for (const roomId in rooms) {
             if (rooms[roomId].players[socket.id]) {
                 delete rooms[roomId].players[socket.id];
-                // Если лобби пустое или хост ушел, удаляем его
-                if (Object.keys(rooms[roomId].players).length === 0 || rooms[roomId].hostId === socket.id) {
+                
+                // Если комната пуста, удаляем её
+                if (Object.keys(rooms[roomId].players).length === 0) {
                     delete rooms[roomId];
-                    console.log(`Лобби ${roomId} закрыто.`);
+                    console.log(`Лобби ${roomId} закрыто из-за отсутствия игроков.`);
                 } else {
-                    // Иначе сообщаем оставшимся, что игрок вышел
-                    io.to(roomId).emit('playerLeft', { players: Object.values(rooms[roomId].players) });
+                    // Иначе сообщаем оставшимся
+                    io.to(roomId).emit('playerLeft', {
+                        players: Object.values(rooms[roomId].players)
+                    });
                 }
                 break;
             }
@@ -97,6 +115,7 @@ io.on('connection', (socket) => {
     });
 });
 
+// Railway автоматически задает порт через process.env.PORT
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Сервер запущен на порту ${PORT}`);
