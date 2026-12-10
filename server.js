@@ -4,8 +4,10 @@ const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
+
+// ВОТ ЗДЕСЬ мы добавляем путь
 const io = new Server(server, {
-    path: '/my-socket/', // <-- Добавляем этот путь
+    path: '/my-socket/', 
     cors: {
         origin: "*",
         methods: ["GET", "POST"]
