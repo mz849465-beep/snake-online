@@ -7,6 +7,7 @@ const server = http.createServer(app);
 
 // Настройка Socket.IO с разрешением CORS (для работы в облаке)
 const io = new Server(server, {
+    path: '/socket.io/',
     cors: {
         origin: "*",
         methods: ["GET", "POST"]
