@@ -462,7 +462,7 @@
 (() => {
   // Подключение к серверу (Socket.IO)
   const socket = io({
-    path: '/socket.io/' // <-- Явно указываем путь
+    transports: ['websocket'] // Принудительно используем WebSocket
 });
   let currentRoomId = null;
   let mySnakeIndex = 0;
