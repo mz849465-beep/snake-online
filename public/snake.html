@@ -1,0 +1,1319 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Змейка</title>
+<style>
+  :root {
+    --bg-dark: #121212;
+    --panel-bg: #1e1e1e;
+    --text-light: #e0e0e0;
+    --text-muted: #888;
+    --accent: #66bb6a;
+    --accent-hover: #81c784;
+    --accent-dark: #2e7d32;
+    --border: #333;
+    --warn: #ffb74d;
+    --warn-dark: #e65100;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-dark);
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color: var(--text-light);
+    overflow: hidden;
+  }
+
+  header {
+    padding: 15px 20px;
+    text-align: center;
+    background: #1a1a1a;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: 2px;
+    text-shadow: 0 2px 4px rgba(0,0,0,.5);
+  }
+
+  .main-layout {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+  }
+
+  .settings-panel {
+    width: 340px;
+    background: var(--panel-bg);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    transition: opacity 0.3s;
+  }
+  
+  .settings-panel.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .settings-panel h3 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    color: var(--accent-hover);
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .preset-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .preset-buttons button {
+    flex: 1;
+    padding: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #2c2c2c;
+    color: #ccc;
+    transition: background 0.2s;
+  }
+  .preset-buttons button:hover {
+    background: #444;
+    color: #fff;
+  }
+
+  .setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .setting-group label {
+    font-size: 14px;
+    color: #bbb;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .setting-group label span {
+    color: #ffd54f;
+    font-weight: 700;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .color-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #2a2a2a;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .color-row span {
+    font-size: 14px;
+    color: #ddd;
+    flex: 1;
+  }
+  .color-row input[type="color"] {
+    width: 36px;
+    height: 24px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .mode-switch {
+    display: flex;
+    gap: 8px;
+    background: #2a2a2a;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .mode-switch button {
+    flex: 1;
+    padding: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    color: #999;
+    transition: all 0.2s;
+  }
+  .mode-switch button.active {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .leaderboard {
+    background: #252525;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    margin-top: auto;
+  }
+  .leaderboard h4 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .leaderboard-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 14px;
+    padding: 6px 0;
+    border-bottom: 1px solid #333;
+  }
+  .leaderboard-row:last-child { border-bottom: none; }
+  .leaderboard-row .name { color: #ddd; }
+  .leaderboard-row .score { color: #ffd54f; font-weight: 700; }
+
+  .panel-btn {
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+    color: #fff;
+    box-shadow: 0 4px 0 var(--accent-dark);
+    transition: transform .08s, box-shadow .08s;
+    flex-shrink: 0;
+  }
+  .panel-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--accent-dark);
+  }
+
+  .game-area {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, #2a2a2a 0%, #121212 100%);
+    overflow: hidden;
+  }
+
+  .canvas-wrapper {
+    position: relative;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.8), 0 0 0 2px #000;
+  }
+
+  canvas {
+    display: block;
+    background: #000;
+    border-radius: 8px;
+  }
+
+  .hud {
+    position: absolute;
+    top: 15px;
+    left: 15px;
+    right: 15px;
+    display: flex;
+    justify-content: space-between;
+    font-size: 18px;
+    font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0,0,0,.9);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .hud .score1 { color: #ffd54f; }
+  .hud .score2 { color: #aed581; }
+  .hud .best  { color: #aed581; }
+
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.85);
+    backdrop-filter: blur(4px);
+    z-index: 10;
+    text-align: center;
+    border-radius: 8px;
+    transition: opacity 0.3s ease;
+  }
+  .overlay.hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .overlay h2 {
+    font-size: 32px;
+    margin: 0 0 10px;
+    text-shadow: 0 4px 12px rgba(0,0,0,.6);
+  }
+  .overlay h2.gameover { color: #ff5252; }
+  .overlay h2.pause    { color: var(--warn); }
+  .overlay p {
+    margin: 5px 0;
+    font-size: 16px;
+    color: #ddd;
+  }
+  .overlay .btn {
+    padding: 12px 30px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+    color: #fff;
+    box-shadow: 0 4px 0 var(--accent-dark);
+  }
+  .overlay .btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--accent-dark);
+  }
+  .overlay .btn.warn {
+    background: linear-gradient(180deg, #ffcc80, #fb8c00);
+    box-shadow: 0 4px 0 var(--warn-dark);
+  }
+  .overlay .btn.warn:active {
+    box-shadow: 0 1px 0 var(--warn-dark);
+  }
+  .overlay .btn.secondary {
+    background: linear-gradient(180deg, #90a4ae, #546e7a);
+    box-shadow: 0 4px 0 #37474f;
+  }
+  .overlay .btn.secondary:active {
+    box-shadow: 0 1px 0 #37474f;
+  }
+
+  .overlay-buttons {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐍 ЗМЕЙКА</h1>
+</header>
+
+<div class="main-layout">
+  <div class="settings-panel" id="settingsPanel">
+    <h3>Настройки</h3>
+
+    <div class="mode-switch" id="modeSwitch">
+      <button data-mode="1" class="active">1 игрок</button>
+      <button data-mode="2">2 игрока</button>
+    </div>
+
+    <div class="preset-buttons">
+      <button class="preset-btn" data-preset="classic">Классика</button>
+      <button class="preset-btn" data-preset="dark">Тёмная</button>
+      <button class="preset-btn" data-preset="neon">Неон</button>
+      <button class="preset-btn" data-preset="berry">Ягода</button>
+    </div>
+
+    <div class="setting-group">
+      <label>Размер поля: <span id="gridSizeVal">20</span></label>
+      <input type="range" id="gridSizeRange" min="10" max="40" step="1" value="20">
+    </div>
+
+    <div class="setting-group">
+      <label>Скорость (мс/шаг): <span id="speedVal">120</span></label>
+      <input type="range" id="speedRange" min="40" max="300" step="10" value="120">
+    </div>
+
+    <div class="color-row">
+      <span>Цвет поля</span>
+      <input type="color" id="colorGrid" value="#7cc242">
+    </div>
+
+    <div class="color-row">
+      <span>Цвет змейки 1</span>
+      <input type="color" id="colorSnake" value="#ff9800">
+    </div>
+
+    <div class="color-row" id="snake2ColorRow" style="display: none;">
+      <span>Цвет змейки 2</span>
+      <input type="color" id="colorSnake2" value="#2196f3">
+    </div>
+
+    <div class="color-row">
+      <span>Цвет яблок</span>
+      <input type="color" id="colorApple" value="#e53935">
+    </div>
+
+    <div class="color-row">
+      <span>Цвет особых яблок</span>
+      <input type="color" id="colorGoldenApple" value="#ffeb3b">
+    </div>
+
+    <div class="leaderboard">
+      <h4>Таблица лидеров</h4>
+      <div class="leaderboard-row">
+        <span class="name">Игрок 1</span>
+        <span class="score" id="leaderboardBest1">0</span>
+      </div>
+      <div class="leaderboard-row" id="leaderboardRow2" style="display: none;">
+        <span class="name">Игрок 2</span>
+        <span class="score" id="leaderboardBest2">0</span>
+      </div>
+    </div>
+
+    <button class="panel-btn" id="applyBtn">Применить и играть</button>
+  </div>
+
+  <div class="game-area" id="gameArea">
+    <div class="canvas-wrapper" id="canvasWrapper">
+      <div class="hud">
+        <span class="score1" id="scoreDisplay1">Счёт 1: 0</span>
+        <span class="best" id="scoreDisplay2">Рекорд: 0</span>
+      </div>
+      <canvas id="game"></canvas>
+
+      <div id="overlay" class="overlay">
+        <h2 id="ovTitle">Готов?</h2>
+        <p id="ovText">Настрой игру слева и нажми «Играть»</p>
+        <p id="ovText2">Стрелки / WASD — движение, Пробел — пауза</p>
+        <div class="overlay-buttons" id="ovButtons">
+          <button class="btn" id="overlayStartBtn">Играть</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('canvasWrapper');
+  const settingsPanel = document.getElementById('settingsPanel');
+
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovText = document.getElementById('ovText');
+  const ovText2 = document.getElementById('ovText2');
+  const ovButtons = document.getElementById('ovButtons');
+
+  const applyBtn = document.getElementById('applyBtn');
+  const scoreDisplay1 = document.getElementById('scoreDisplay1');
+  const scoreDisplay2 = document.getElementById('scoreDisplay2');
+  const leaderboardBest1 = document.getElementById('leaderboardBest1');
+  const leaderboardBest2 = document.getElementById('leaderboardBest2');
+  const leaderboardRow2 = document.getElementById('leaderboardRow2');
+  const snake2ColorRow = document.getElementById('snake2ColorRow');
+
+  const gridSizeRange = document.getElementById('gridSizeRange');
+  const gridSizeVal = document.getElementById('gridSizeVal');
+  const speedRange = document.getElementById('speedRange');
+  const speedVal = document.getElementById('speedVal');
+  const colorGrid = document.getElementById('colorGrid');
+  const colorSnake = document.getElementById('colorSnake');
+  const colorSnake2 = document.getElementById('colorSnake2');
+  const colorApple = document.getElementById('colorApple');
+  const colorGoldenApple = document.getElementById('colorGoldenApple');
+  const modeSwitch = document.getElementById('modeSwitch');
+
+  // ==== Настройки ====
+  let cols = 20, rows = 20;
+  let stepDuration = 120;
+  let snakeColor = '#ff9800';
+  let headColor = '#ff6d00';
+  let snakeColor2 = '#2196f3';
+  let headColor2 = '#1976d2';
+  let appleColor = '#e53935';
+  let goldenAppleColor = '#ffeb3b';
+  let grassLight = '#7cc242';
+  let grassDark = '#6cb13a';
+  let gameMode = 1;
+
+  const MIN_CELL_SIZE = 16;
+  let CELL = MIN_CELL_SIZE;
+
+  // ==== Состояние ====
+  let snakes = [];
+  let apples = [];           // Массив яблок
+  let scores = [0, 0];
+  let running = false;
+  let paused = false;
+  let lastTime = 0, accTime = 0, speedMultiplier = 1;
+  let bestScores = JSON.parse(localStorage.getItem('snakeBestScores') || '[0, 0]');
+  
+  let appleSpawnTimer = 0;   // Таймер спавна яблок
+  let appleSpawnInterval = 0;
+
+  // Восстановление настроек
+  const saved = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
+  if (saved.cols) cols = saved.cols;
+  if (saved.stepDuration) stepDuration = saved.stepDuration;
+  if (saved.snakeColor) snakeColor = saved.snakeColor;
+  if (saved.snakeColor2) snakeColor2 = saved.snakeColor2;
+  if (saved.appleColor) appleColor = saved.appleColor;
+  if (saved.goldenAppleColor) goldenAppleColor = saved.goldenAppleColor;
+  if (saved.grassLight) grassLight = saved.grassLight;
+  if (saved.gameMode) gameMode = saved.gameMode;
+
+  // UI Init
+  gridSizeRange.value = cols;
+  gridSizeVal.textContent = cols;
+  speedRange.value = stepDuration;
+  speedVal.textContent = stepDuration;
+  colorSnake.value = snakeColor;
+  colorSnake2.value = snakeColor2;
+  colorApple.value = appleColor;
+  colorGoldenApple.value = goldenAppleColor;
+  colorGrid.value = grassLight;
+  updateDerivedColors();
+  updateLeaderboard();
+  updateModeUI();
+
+  function shade(hex, percent) {
+    const num = parseInt(hex.slice(1), 16);
+    let r = (num >> 16) & 0xff, g = (num >> 8) & 0xff, b = num & 0xff;
+    r = Math.max(0, Math.min(255, r + Math.round(255 * percent / 100)));
+    g = Math.max(0, Math.min(255, g + Math.round(255 * percent / 100)));
+    b = Math.max(0, Math.min(255, b + Math.round(255 * percent / 100)));
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+  }
+
+  function updateDerivedColors() {
+    headColor = shade(snakeColor, -20);
+    headColor2 = shade(snakeColor2, -20);
+    grassDark = shade(grassLight, -15);
+  }
+
+  function updateLeaderboard() {
+    leaderboardBest1.textContent = bestScores[0] || 0;
+    leaderboardBest2.textContent = bestScores[1] || 0;
+  }
+
+  function updateModeUI() {
+    modeSwitch.querySelectorAll('button').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.mode) === gameMode);
+    });
+    snake2ColorRow.style.display = gameMode === 2 ? 'flex' : 'none';
+    leaderboardRow2.style.display = gameMode === 2 ? 'flex' : 'none';
+  }
+
+  function saveSettings() {
+    localStorage.setItem('snakeSettings', JSON.stringify({
+      cols, stepDuration, snakeColor, snakeColor2, appleColor, goldenAppleColor, grassLight, gameMode
+    }));
+  }
+
+  function resizeCanvas() {
+    const padding = 80;
+    const availableW = Math.max(200, window.innerWidth - 340 - padding);
+    const availableH = Math.max(200, window.innerHeight - 80 - padding);
+
+    const maxCellW = Math.floor(availableW / cols);
+    const maxCellH = Math.floor(availableH / rows);
+
+    CELL = Math.max(MIN_CELL_SIZE, Math.min(maxCellW, maxCellH));
+
+    const w = CELL * cols;
+    const h = CELL * rows;
+
+    wrapper.style.width = w + 'px';
+    wrapper.style.height = h + 'px';
+    canvas.width = w;
+    canvas.height = h;
+
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+  }
+
+  function reset() {
+    cols = Number(gridSizeRange.value);
+    rows = cols;
+    resizeCanvas();
+
+    const s1 = {
+      body: [
+        {x: 3, y: Math.floor(rows/4)},
+        {x: 2, y: Math.floor(rows/4)},
+        {x: 1, y: Math.floor(rows/4)}
+      ],
+      dir: {x: 1, y: 0},
+      nextDir: {x: 1, y: 0},
+      color: snakeColor,
+      headColor: headColor,
+      id: 1,
+      started: false,
+      invulnTimer: 0
+    };
+
+    snakes = [s1];
+
+    if (gameMode === 2) {
+      const s2 = {
+        body: [
+          {x: cols - 4, y: Math.floor(rows*3/4)},
+          {x: cols - 3, y: Math.floor(rows*3/4)},
+          {x: cols - 2, y: Math.floor(rows*3/4)}
+        ],
+        dir: {x: -1, y: 0},
+        nextDir: {x: -1, y: 0},
+        color: snakeColor2,
+        headColor: headColor2,
+        id: 2,
+        started: false,
+        invulnTimer: 0
+      };
+      snakes.push(s2);
+    }
+
+    scores = [0, 0];
+    accTime = 0;
+    speedMultiplier = 1;
+    appleSpawnTimer = 0;
+    appleSpawnInterval = 1000 + Math.random() * 2000; // от 1 до 3 сек
+    
+    apples = [];
+    spawnApple(); // Первое яблоко сразу
+    
+    scoreDisplay1.textContent = 'Счёт 1: 0';
+    scoreDisplay2.textContent = gameMode === 2 ? 'Счёт 2: 0' : 'Рекорд: ' + (bestScores[0] || 0);
+  }
+
+  function spawnApple() {
+    let valid = false;
+    let attempts = 0;
+    while (!valid && attempts < 100) {
+      attempts++;
+      let isGolden = Math.random() < 0.1; // 10% шанс на особое
+      
+      // Защита от спавна прямо под змейкой
+      let nx = Math.floor(Math.random() * cols);
+      let ny = Math.floor(Math.random() * rows);
+      
+      valid = !snakes.some(s => s.body.some(b => b.x === nx && b.y === ny)) &&
+              !apples.some(a => a.x === nx && a.y === ny);
+      
+      if (valid) {
+        apples.push({
+          x: nx,
+          y: ny,
+          golden: isGolden,
+          bobTimer: Math.random() * Math.PI * 2 // Фаза для анимации
+        });
+      }
+    }
+  }
+
+  function draw() {
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? grassLight : grassDark;
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+
+    const grad = ctx.createRadialGradient(
+      canvas.width/2, canvas.height/2, canvas.width*0.25,
+      canvas.width/2, canvas.height/2, canvas.width*0.75
+    );
+    grad.addColorStop(0, 'rgba(0,0,0,0)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.3)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    if (snakes.length === 0) return;
+
+    // Рисуем яблоки
+    apples.forEach(a => drawApple(a.x, a.y, a.golden, a.bobTimer));
+
+    // Рисуем змейки
+    snakes.forEach(s => {
+      // Свечение для змейки в неуязвимости
+      if (s.invulnTimer > 0) {
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = s.color;
+      } else {
+        ctx.shadowBlur = 0;
+      }
+
+      for (let i = s.body.length - 1; i >= 0; i--) {
+        drawSnakeSegment(s.body[i], i === 0, s);
+      }
+      ctx.shadowBlur = 0; // Сброс
+    });
+  }
+
+  function drawApple(gx, gy, isGolden, bobTimer) {
+    const cx = gx * CELL + CELL/2;
+    const cy = gy * CELL + CELL/2;
+    // Размер яблока (золотое чуть крупнее)
+    const baseR = CELL * (isGolden ? 0.42 : 0.34);
+    
+    // Легкое покачивание (если нужно)
+    const bob = Math.sin(bobTimer) * CELL * 0.05;
+    const drawCy = cy + bob;
+
+    // Свечение для особого яблока
+    if (isGolden) {
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = goldenAppleColor;
+    } else {
+      ctx.shadowBlur = 0;
+    }
+
+    const r = baseR;
+
+    // Тень (рисуем с обычным shadowBlur = 0, чтобы тень не светилась)
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy + r*0.95, r*0.9, r*0.35, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // Восстанавливаем свечение
+    if (isGolden) {
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = goldenAppleColor;
+    }
+
+    const color = isGolden ? goldenAppleColor : appleColor;
+    const g = ctx.createRadialGradient(cx - r*0.3, drawCy - r*0.35, r*0.15, cx, drawCy, r);
+    g.addColorStop(0, shade(color, 25));
+    g.addColorStop(0.6, color);
+    g.addColorStop(1, shade(color, -25));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, drawCy, r, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.shadowBlur = 0; // Сброс
+
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.beginPath();
+    ctx.ellipse(cx - r*0.35, drawCy - r*0.4, r*0.22, r*0.13, -0.6, 0, Math.PI*2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#5d4037';
+    ctx.lineWidth = Math.max(1.5, CELL*0.06);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx, drawCy - r*0.85);
+    ctx.quadraticCurveTo(cx + r*0.15, drawCy - r*1.15, cx + r*0.05, drawCy - r*1.35);
+    ctx.stroke();
+
+    ctx.fillStyle = '#43a047';
+    ctx.beginPath();
+    ctx.ellipse(cx + r*0.35, drawCy - r*1.05, r*0.32, r*0.16, -0.5, 0, Math.PI*2);
+    ctx.fill();
+  }
+  function drawSnakeSegment(seg, isHead, snakeObj) {
+    const x = seg.x * CELL;
+    const y = seg.y * CELL;
+    const pad = CELL * 0.08;
+    const size = CELL - pad*2;
+    const radius = isHead ? CELL*0.32 : CELL*0.28;
+
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    roundRect(x + pad + 1, y + pad + 2, size, size, radius);
+    ctx.fill();
+
+    if (isHead) {
+      const g = ctx.createRadialGradient(
+        x + CELL*0.4, y + CELL*0.4, CELL*0.1,
+        x + CELL*0.5, y + CELL*0.5, CELL*0.55
+      );
+      g.addColorStop(0, shade(snakeObj.headColor, 20));
+      g.addColorStop(1, snakeObj.headColor);
+      ctx.fillStyle = g;
+    } else {
+      ctx.fillStyle = snakeObj.color;
+    }
+    roundRect(x + pad, y + pad, size, size, radius);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = Math.max(1, CELL*0.05);
+    roundRect(x + pad + 1, y + pad + 1, size - 2, size - 2, radius*0.9);
+    ctx.stroke();
+
+    if (isHead) {
+      const cx = x + CELL/2;
+      const cy = y + CELL/2;
+      const er = CELL * 0.11;
+      const dir = snakeObj.dir;
+      let ex1, ey1, ex2, ey2;
+      if (dir.x === 1)      { ex1 = cx + er*1.2; ey1 = cy - er*1.6; ex2 = cx + er*1.2; ey2 = cy + er*1.6; }
+      else if (dir.x === -1){ ex1 = cx - er*1.2; ey1 = cy - er*1.6; ex2 = cx - er*1.2; ey2 = cy + er*1.6; }
+      else if (dir.y === -1){ ex1 = cx - er*1.6; ey1 = cy - er*1.2; ex2 = cx + er*1.6; ey2 = cy - er*1.2; }
+      else                  { ex1 = cx - er*1.6; ey1 = cy + er*1.2; ex2 = cx + er*1.6; ey2 = cy + er*1.2; }
+
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(ex1, ey1, er*1.3, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex2, ey2, er*1.3, 0, Math.PI*2); ctx.fill();
+
+      ctx.fillStyle = '#3e2723';
+      ctx.beginPath(); ctx.arc(ex1 + dir.x*er*0.4, ey1 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(ex2 + dir.x*er*0.4, ey2 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
+
+      ctx.strokeStyle = '#e53935';
+      ctx.lineWidth = Math.max(1.5, CELL*0.05);
+      ctx.lineCap = 'round';
+      let tx = cx, ty = cy;
+      if (dir.x === 1) tx = x + CELL + CELL*0.12;
+      if (dir.x === -1) tx = x - CELL*0.12;
+      if (dir.y === 1) ty = y + CELL + CELL*0.12;
+      if (dir.y === -1) ty = y - CELL*0.12;
+      const mx = (cx + tx)/2, my = (cy + ty)/2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(tx - dir.y*CELL*0.1, ty - dir.x*CELL*0.1);
+      ctx.moveTo(mx, my);
+      ctx.lineTo(tx + dir.y*CELL*0.1, ty + dir.x*CELL*0.1);
+      ctx.stroke();
+    }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function loop(time) {
+    if (!running) return;
+    if (lastTime === 0) lastTime = time;
+    const dt = time - lastTime;
+    lastTime = time;
+
+    if (!paused) {
+      // Таймер спавна яблок (только для режима 2 игрока)
+      if (gameMode === 2) {
+        appleSpawnTimer += dt;
+        if (appleSpawnTimer >= appleSpawnInterval) {
+          appleSpawnTimer = 0;
+          appleSpawnInterval = 1000 + Math.random() * 2000;
+          spawnApple();
+        }
+      }
+
+      // Уменьшаем таймеры неуязвимости
+      snakes.forEach(s => {
+        if (s.invulnTimer > 0) {
+          s.invulnTimer = Math.max(0, s.invulnTimer - dt);
+        }
+      });
+
+      const effectiveStep = stepDuration / speedMultiplier;
+      accTime += dt;
+      
+      while (accTime >= effectiveStep) {
+        accTime -= effectiveStep;
+        if (!stepLogic()) return; 
+      }
+    }
+
+    // Обновляем "фазу" для покачивания яблок
+    apples.forEach(a => a.bobTimer += dt * 0.005);
+
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function stepLogic() {
+    snakes.forEach(s => { 
+      if (s.started) s.dir = s.nextDir; 
+    });
+
+    const newHeads = snakes.map(s => {
+      if (!s.started) return { x: s.body[0].x, y: s.body[0].y };
+      return { x: s.body[0].x + s.dir.x, y: s.body[0].y + s.dir.y };
+    });
+
+    let loserId = 0; 
+    for (let i = 0; i < snakes.length; i++) {
+      if (!snakes[i].started) continue; 
+      
+      const head = newHeads[i];
+      const isInvuln = snakes[i].invulnTimer > 0;
+      
+      // Стены
+      if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows) {
+        if (!isInvuln) { loserId = snakes[i].id; break; }
+        else { head.x = (head.x + cols) % cols; head.y = (head.y + rows) % rows; }
+      }
+      
+      // Свое тело
+      if (snakes[i].body.some(b => b.x === head.x && b.y === head.y)) {
+        if (!isInvuln) { loserId = snakes[i].id; break; }
+      }
+      
+      // Чужое тело
+      for (let j = 0; j < snakes.length; j++) {
+        if (i === j) continue;
+        if (snakes[j].body.some(b => b.x === head.x && b.y === head.y)) {
+          if (!isInvuln) { loserId = snakes[i].id; break; }
+        }
+      }
+      if (loserId) break;
+    }
+
+    if (!loserId && snakes.length === 2 && snakes[0].started && snakes[1].started) {
+      if (newHeads[0].x === newHeads[1].x && newHeads[0].y === newHeads[1].y) {
+        const inv1 = snakes[0].invulnTimer > 0;
+        const inv2 = snakes[1].invulnTimer > 0;
+        if (!inv1 && !inv2) return gameOver(-1);
+        if (!inv1) return gameOver(1);
+        if (!inv2) return gameOver(2);
+      }
+    }
+
+    if (loserId) {
+      return gameOver(loserId);
+    }
+
+    let ateApple = false;
+    for (let i = 0; i < snakes.length; i++) {
+      if (!snakes[i].started) continue;
+
+      const s = snakes[i];
+      const head = newHeads[i];
+      s.body.unshift(head); 
+
+      let ateThisStep = false;
+      let goldenEaten = false;
+
+      for (let aIdx = apples.length - 1; aIdx >= 0; aIdx--) {
+        const a = apples[aIdx];
+        if (head.x === a.x && head.y === a.y) {
+          ateApple = true;
+          ateThisStep = true;
+          
+          if (a.golden) {
+            goldenEaten = true;
+            scores[i] += 2;
+            s.invulnTimer = 5000; 
+          } else {
+            scores[i] += 1;
+          }
+          
+          updateScoreUI();
+          if (scores[i] > (bestScores[i] || 0)) {
+            bestScores[i] = scores[i];
+            updateLeaderboard();
+            localStorage.setItem('snakeBestScores', JSON.stringify(bestScores));
+          }
+          
+          apples.splice(aIdx, 1);
+        }
+      }
+
+      // Если не съели, убираем хвост
+      if (!ateThisStep) {
+        s.body.pop(); 
+      } else if (goldenEaten) {
+        // Съели золотое: нужно оставить лишний сегмент (удлиняем на 2 вместо 1)
+        const lastSeg = s.body[s.body.length - 1];
+        s.body.push({x: lastSeg.x, y: lastSeg.y});
+      }
+
+      // В режиме на 1 игрока сразу спавним новое яблоко
+      if (gameMode === 1 && ateThisStep) {
+        spawnApple();
+      }
+    }
+
+    if (ateApple) {
+      speedMultiplier = Math.min(3, 1 + Math.max(...scores) * 0.04);
+    }
+
+    return true;
+  }
+
+  function updateScoreUI() {
+    scoreDisplay1.textContent = 'Счёт 1: ' + scores[0];
+    if (gameMode === 2) {
+      scoreDisplay2.textContent = 'Счёт 2: ' + scores[1];
+    } else {
+      scoreDisplay2.textContent = 'Рекорд: ' + (bestScores[0] || 0);
+    }
+  }
+
+  function showPause() {
+    paused = true;
+    ovTitle.textContent = 'Пауза';
+    ovTitle.className = 'pause';
+    ovText.textContent = 'Игра приостановлена';
+    ovText2.textContent = '';
+    
+    ovButtons.innerHTML = `
+      <button class="btn" id="pauseResumeBtn">Продолжить</button>
+      <button class="btn warn" id="pauseRestartBtn">Начать заново</button>
+      <button class="btn secondary" id="pauseNewGameBtn">Новая игра</button>
+    `;
+    overlay.classList.remove('hidden');
+
+    document.getElementById('pauseResumeBtn').addEventListener('click', (e) => {
+      e.target.blur();
+      hideOverlay();
+      paused = false;
+      lastTime = 0;
+      accTime = 0;
+    });
+    document.getElementById('pauseRestartBtn').addEventListener('click', (e) => {
+      e.target.blur();
+      hideOverlay();
+      reset();
+      paused = false;
+      lastTime = 0;
+      accTime = 0;
+    });
+    document.getElementById('pauseNewGameBtn').addEventListener('click', (e) => {
+      e.target.blur();
+      hideOverlay();
+      running = false;
+      paused = false;
+      settingsPanel.classList.remove('disabled');
+      showStart();
+    });
+  }
+
+  function hideOverlay() {
+    overlay.classList.add('hidden');
+  }
+
+  function gameOver(loserId) {
+    running = false;
+    paused = false;
+    settingsPanel.classList.remove('disabled');
+
+    if (gameMode === 2) {
+      ovTitle.textContent = 'Игра окончена';
+      ovTitle.className = 'gameover';
+      if (loserId === -1) {
+        ovText.textContent = 'Лобовое столкновение!';
+      } else {
+        ovText.textContent = `Игрок ${loserId} врезался!`;
+      }
+      ovText2.textContent = `Счёт: Игрок 1 — ${scores[0]} | Игрок 2 — ${scores[1]}`;
+    } else {
+      ovTitle.textContent = 'Игра окончена';
+      ovTitle.className = 'gameover';
+      ovText.textContent = 'Твой счёт: ' + scores[0];
+      ovText2.textContent = 'Рекорд: ' + (bestScores[0] || 0);
+    }
+
+    ovButtons.innerHTML = `<button class="btn" id="overlayStartBtn">Играть снова</button>`;
+    overlay.classList.remove('hidden');
+
+    document.getElementById('overlayStartBtn').addEventListener('click', (e) => {
+      e.target.blur();
+      startGame();
+    });
+    
+    return false;
+  }
+
+  function startGame() {
+    hideOverlay();
+    settingsPanel.classList.add('disabled');
+
+    cols = Number(gridSizeRange.value);
+    stepDuration = Number(speedRange.value);
+    snakeColor = colorSnake.value;
+    snakeColor2 = colorSnake2.value;
+    appleColor = colorApple.value;
+    goldenAppleColor = colorGoldenApple.value;
+    grassLight = colorGrid.value;
+
+    updateDerivedColors();
+    saveSettings();
+
+    reset();
+    running = true;
+    paused = false;
+    lastTime = 0;
+    accTime = 0;
+
+    requestAnimationFrame(loop);
+  }
+
+  function showStart() {
+    running = false;
+    paused = false;
+    ovTitle.textContent = 'Готов?';
+    ovTitle.className = '';
+    ovText.textContent = 'Настрой игру слева и нажми «Играть»';
+    ovText2.textContent = 'Стрелки / WASD — движение, Пробел — пауза';
+    
+    ovButtons.innerHTML = `<button class="btn" id="overlayStartBtn">Играть</button>`;
+    overlay.classList.remove('hidden');
+
+    document.getElementById('overlayStartBtn').addEventListener('click', (e) => {
+      e.target.blur();
+      startGame();
+    });
+  }
+
+  function drawPreview() {
+    if (running) return;
+    cols = Number(gridSizeRange.value);
+    rows = cols;
+    resizeCanvas();
+
+    const tempSnakes = [{
+      body: [
+        {x: Math.floor(cols/2),     y: Math.floor(rows/2)},
+        {x: Math.floor(cols/2) - 1, y: Math.floor(rows/2)},
+        {x: Math.floor(cols/2) - 2, y: Math.floor(rows/2)}
+      ],
+      dir: {x: 1, y: 0},
+      color: snakeColor,
+      headColor: headColor,
+      id: 1,
+      invulnTimer: 0
+    }];
+    
+    if (gameMode === 2) {
+      tempSnakes.push({
+        body: [
+          {x: cols - 5, y: Math.floor(rows*3/4)},
+          {x: cols - 4, y: Math.floor(rows*3/4)},
+          {x: cols - 3, y: Math.floor(rows*3/4)}
+        ],
+        dir: {x: -1, y: 0},
+        color: snakeColor2,
+        headColor: headColor2,
+        id: 2,
+        invulnTimer: 0
+      });
+    }
+
+    const tempApple = { x: Math.floor(cols/2) + 3, y: Math.floor(rows/2) };
+
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? grassLight : grassDark;
+        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
+      }
+    }
+
+    drawApple(tempApple.x, tempApple.y, false, 0);
+
+    tempSnakes.forEach(s => {
+      for (let i = s.body.length - 1; i >= 0; i--) {
+        drawSnakeSegment(s.body[i], i === 0, s);
+      }
+    });
+  }
+
+  modeSwitch.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.target.blur();
+      gameMode = Number(e.target.dataset.mode);
+      updateModeUI();
+      drawPreview();
+    });
+  });
+
+  gridSizeRange.addEventListener('input', (e) => {
+    gridSizeVal.textContent = e.target.value;
+    drawPreview();
+  });
+
+  speedRange.addEventListener('input', (e) => {
+    speedVal.textContent = e.target.value;
+  });
+
+  colorGrid.addEventListener('input', (e) => {
+    grassLight = e.target.value;
+    grassDark = shade(grassLight, -15);
+    drawPreview();
+  });
+
+  colorSnake.addEventListener('input', (e) => {
+    snakeColor = e.target.value;
+    headColor = shade(snakeColor, -20);
+    drawPreview();
+  });
+
+  colorSnake2.addEventListener('input', (e) => {
+    snakeColor2 = e.target.value;
+    headColor2 = shade(snakeColor2, -20);
+    drawPreview();
+  });
+
+  colorApple.addEventListener('input', (e) => {
+    appleColor = e.target.value;
+    drawPreview();
+  });
+  
+  colorGoldenApple.addEventListener('input', (e) => {
+    goldenAppleColor = e.target.value;
+    drawPreview();
+  });
+
+  const presets = {
+    classic: { grid: 20, speed: 120, snake: '#ff9800', snake2: '#2196f3', apple: '#e53935', golden: '#ffeb3b', grass: '#7cc242' },
+    dark:    { grid: 16, speed: 100, snake: '#4caf50', snake2: '#ff5252', apple: '#ff5252', golden: '#ffeb3b', grass: '#2e7d32' },
+    neon:    { grid: 24, speed: 70,  snake: '#00e5ff', snake2: '#ff00ff', apple: '#ff00ff', golden: '#ffff00', grass: '#1a237e' },
+    berry:   { grid: 18, speed: 150, snake: '#ce93d8', snake2: '#ffcc80', apple: '#d81b60', golden: '#ffeb3b', grass: '#4a148c' }
+  };
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.target.blur();
+      const p = presets[e.target.dataset.preset];
+      gridSizeRange.value = p.grid;
+      gridSizeVal.textContent = p.grid;
+      speedRange.value = p.speed;
+      speedVal.textContent = p.speed;
+      colorSnake.value = p.snake;
+      colorSnake2.value = p.snake2;
+      colorApple.value = p.apple;
+      colorGoldenApple.value = p.golden;
+      colorGrid.value = p.grass;
+
+      snakeColor = p.snake;
+      snakeColor2 = p.snake2;
+      appleColor = p.apple;
+      goldenAppleColor = p.golden;
+      grassLight = p.grass;
+      headColor = shade(snakeColor, -20);
+      headColor2 = shade(snakeColor2, -20);
+      grassDark = shade(grassLight, -15);
+
+      drawPreview();
+    });
+  });
+
+  applyBtn.addEventListener('click', (e) => {
+    e.target.blur();
+    startGame();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      document.activeElement.blur();
+    }
+
+    if (e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      if (running && !paused) showPause();
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!running) startGame();
+      return;
+    }
+
+    if (!running || paused) return;
+
+    const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
+    const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+
+    let activeSnake = null;
+    let newDir = null;
+
+    if (gameMode === 1) {
+      if (p1Keys.includes(e.key) || p2Keys.includes(e.key)) {
+        activeSnake = snakes[0];
+        switch (e.key) {
+          case 'ArrowUp': case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
+          case 'ArrowDown': case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
+          case 'ArrowLeft': case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
+          case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+        }
+      }
+    } else {
+      if (p1Keys.includes(e.key)) {
+        activeSnake = snakes[0];
+        switch (e.key) {
+          case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
+          case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
+          case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
+          case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+        }
+      } else if (p2Keys.includes(e.key)) {
+        activeSnake = snakes[1];
+        switch (e.key) {
+          case 'ArrowUp': newDir = {x: 0, y: -1}; break;
+          case 'ArrowDown': newDir = {x: 0, y: 1}; break;
+          case 'ArrowLeft': newDir = {x: -1, y: 0}; break;
+          case 'ArrowRight': newDir = {x: 1, y: 0}; break;
+        }
+      }
+    }
+
+    if (activeSnake && newDir) {
+      e.preventDefault();
+      if (!activeSnake.started) {
+        activeSnake.started = true;
+      }
+      if (!(activeSnake.dir.x === -newDir.x && activeSnake.dir.y === -newDir.y)) {
+        activeSnake.nextDir = newDir;
+      }
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    if (running) {
+      resizeCanvas();
+      draw();
+    } else {
+      drawPreview();
+    }
+  });
+
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      drawPreview();
+      showStart();
+    }, 50);
+  });
+
+})();
+</script>
+</body>
+</html>
