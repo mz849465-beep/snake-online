@@ -114,7 +114,7 @@ io.on('connection', (socket) => {
 });
 
 // Railway автоматически задает порт через process.env.PORT
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT || 8080;
 server.listen(PORT, '0.0.0.0', () => {
     console.log(`Сервер запущен на порту ${PORT}`);
 });
