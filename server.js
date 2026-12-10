@@ -7,7 +7,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 
 // Раздаем статические файлы (ваш index.html) из текущей папки
-app.use(express.static(__dirname));
+app.use(express.static('public'));
 
 // Хранилище для лобби
 const rooms = {};
