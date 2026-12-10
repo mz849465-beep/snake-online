@@ -4,13 +4,10 @@ const { Server } = require("socket.io");
 
 const app = express();
 const server = http.createServer(app);
-
-// Настройка Socket.IO с разрешением CORS (для работы в облаке)
 const io = new Server(server, {
     path: '/socket.io/',
     cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
+        origin: "*", methods: ["GET", "POST"]
     }
 });
 
