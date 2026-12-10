@@ -360,7 +360,7 @@
 <body>
 
 <header>
-  <h1>🐍 ЗМЕЙКА</h1>
+  <h1>ЗМЕЙКА</h1>
 </header>
 
 <div class="main-layout">
@@ -461,7 +461,9 @@
 <script>
 (() => {
   // Подключение к серверу (Socket.IO)
-  const socket = io();
+  const socket = io({
+    path: '/socket.io/' // <-- Явно указываем путь
+});
   let currentRoomId = null;
   let mySnakeIndex = 0;
 
