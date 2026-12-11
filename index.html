@@ -394,7 +394,6 @@
       <input type="range" id="gridSizeRange" min="10" max="40" step="1" value="20">
     </div>
 
-    <!-- Возвращенная скорость -->
     <div class="setting-group">
       <label>Скорость (мс/шаг): <span id="speedVal">120</span></label>
       <input type="range" id="speedRange" min="40" max="300" step="10" value="120">
@@ -466,6 +465,7 @@
     </div>
   </div>
 </div>
+
 <script>
 // Firebase Config
 const firebaseConfig = {
@@ -966,6 +966,7 @@ const db = firebase.database();
     }
   }
 
+  // ==== Firebase Синхронизация ====
   function syncStateToFirebase() {
     if (!currentRoomId) return;
     const state = {
@@ -1002,6 +1003,7 @@ const db = firebase.database();
     });
   }
 
+  // ==== Меню ====
   function showPause() {
     paused = true;
     ovTitle.textContent = 'Пауза';
@@ -1185,25 +1187,37 @@ const db = firebase.database();
     });
   });
 
-  // ВАЖНО: здесь мы проверяем, было ли нажатие внутри инпута
+  window.addEventListener('resize', () => { if (running) { resizeCanvas(); draw(); } else { drawPreview(); } });
+  window.addEventListener('load', () => { setTimeout(() => { drawPreview(); showStart(); }, 50); });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('room')) roomInput.value = urlParams.get('room');
+    // ==== Управление (Клавиатура) ====
   document.addEventListener('keydown', (e) => {
-    // Если фокус в поле ввода (ID комнаты), не перехватываем нажатия!
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    // Если игрок печатает в поле ID - не мешаем ему
+    if (document.activeElement && document.activeElement.id === 'roomInput') {
+      if (e.key === 'Enter') {
+        document.activeElement.blur(); // По Enter снимаем фокус
+      }
       return; 
     }
 
+    // Обработка паузы (Пробел)
     if (e.key === ' ' || e.key === 'Spacebar') { 
       e.preventDefault(); 
       if (running && !paused) showPause(); 
       return; 
     }
     
+    // Если игра не запущена или на паузе, стрелки не двигают змейку
     if (!running || paused) return;
 
     const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
     const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
     let newDir = null;
+    
+    // Логика управления для 1-го и 3-го режимов
     if (gameMode === 1 || gameMode === 3) {
       if (p1Keys.concat(p2Keys).includes(e.key)) {
         switch (e.key) {
@@ -1213,7 +1227,7 @@ const db = firebase.database();
           case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
         }
       }
-    } else {
+    } else { // Логика для 2-х игроков
       if (p1Keys.includes(e.key)) {
         switch (e.key) {
           case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
@@ -1231,8 +1245,10 @@ const db = firebase.database();
       }
     }
 
+    // Если мы нажали кнопку движения
     if (newDir) {
-      e.preventDefault();
+      e.preventDefault(); // Блокируем прокрутку страницы
+      
       if (gameMode === 3) {
         if (isHost) {
           const s = snakes.find(snake => snake.id === 1);
