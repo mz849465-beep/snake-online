@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Змейка</title>
-<!-- Подключаем библиотеку Socket.IO для связи с сервером -->
-<script src="/socket.io/socket.io.js"></script>
+<title>Змейка Онлайн (Firebase)</title>
+<!-- Подключаем Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <style>
   :root {
     --bg-dark: #121212;
@@ -40,19 +41,9 @@
     border-bottom: 1px solid var(--border);
     flex-shrink: 0;
   }
-  header h1 {
-    margin: 0;
-    font-size: 24px;
-    letter-spacing: 2px;
-    text-shadow: 0 2px 4px rgba(0,0,0,.5);
-  }
+  header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; color: #fff; }
 
-  .main-layout {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
-    min-height: 0;
-  }
+  .main-layout { display: flex; flex: 1; overflow: hidden; min-height: 0; }
 
   .settings-panel {
     width: 340px;
@@ -64,13 +55,9 @@
     gap: 14px;
     overflow-y: auto;
     flex-shrink: 0;
-    transition: opacity 0.3s;
   }
   
-  .settings-panel.disabled {
-    opacity: 0.4;
-    pointer-events: none;
-  }
+  .settings-panel.disabled { opacity: 0.4; pointer-events: none; }
 
   .settings-panel h3 {
     margin: 0 0 5px;
@@ -81,77 +68,6 @@
     padding-bottom: 10px;
   }
 
-  .preset-buttons {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .preset-buttons button {
-    flex: 1;
-    padding: 8px;
-    font-size: 12px;
-    font-weight: 600;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    background: #2c2c2c;
-    color: #ccc;
-    transition: background 0.2s;
-  }
-  .preset-buttons button:hover {
-    background: #444;
-    color: #fff;
-  }
-
-  .setting-group {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  .setting-group label {
-    font-size: 14px;
-    color: #bbb;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .setting-group label span {
-    color: #ffd54f;
-    font-weight: 700;
-  }
-
-  input[type="range"] {
-    width: 100%;
-    accent-color: var(--accent);
-    cursor: pointer;
-  }
-
-  .color-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: #2a2a2a;
-    padding: 8px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-  }
-  .color-row span {
-    font-size: 14px;
-    color: #ddd;
-    flex: 1;
-  }
-  .color-row input[type="color"] {
-    width: 36px;
-    height: 24px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    cursor: pointer;
-    padding: 0;
-  }
-
-  /* Переключатель режима на 3 кнопки */
   .mode-switch {
     display: flex;
     gap: 8px;
@@ -161,296 +77,130 @@
     border: 1px solid var(--border);
   }
   .mode-switch button {
-    flex: 1;
-    padding: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-    background: transparent;
-    color: #999;
-    transition: all 0.2s;
+    flex: 1; padding: 8px; font-size: 13px; font-weight: 600;
+    border: none; border-radius: 6px; cursor: pointer;
+    background: transparent; color: #999; transition: all 0.2s;
   }
-  .mode-switch button.active {
-    background: var(--accent);
-    color: #fff;
+  .mode-switch button.active { background: var(--accent); color: #fff; }
+
+  .color-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; background: #2a2a2a; padding: 8px 12px;
+    border-radius: 8px; border: 1px solid var(--border);
+  }
+  .color-row span { font-size: 14px; color: #ddd; flex: 1; }
+  .color-row input[type="color"] {
+    width: 36px; height: 24px; border: none; border-radius: 4px;
+    background: transparent; cursor: pointer; padding: 0;
   }
 
-  /* Блок для онлайн-ссылки */
   #onlineControls {
-    display: none;
-    flex-direction: column;
-    gap: 8px;
-    background: #2a2a2a;
-    padding: 10px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
+    display: none; flex-direction: column; gap: 8px;
+    background: #2a2a2a; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
   }
   #onlineControls input {
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: #121212;
-    color: #fff;
-    font-size: 13px;
-    text-align: center;
+    padding: 10px; border-radius: 6px; border: 1px solid var(--border);
+    background: #121212; color: #fff; font-size: 14px; text-align: center;
   }
   #onlineControls button {
-    padding: 8px;
-    border-radius: 6px;
-    border: none;
-    background: #2196f3;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
+    padding: 10px; border-radius: 6px; border: none;
+    background: #2196f3; color: white; font-weight: bold; cursor: pointer;
   }
-
-  .leaderboard {
-    background: #252525;
-    padding: 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    margin-top: auto;
+  #lobbyInfo {
+    display: none; background: #1a1a1a; padding: 10px;
+    border-radius: 6px; font-size: 13px; color: #ccc; text-align: center; word-break: break-all;
   }
-  .leaderboard h4 {
-    margin: 0 0 10px;
-    font-size: 12px;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 1px;
-  }
-  .leaderboard-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    padding: 6px 0;
-    border-bottom: 1px solid #333;
-  }
-  .leaderboard-row:last-child { border-bottom: none; }
-  .leaderboard-row .name { color: #ddd; }
-  .leaderboard-row .score { color: #ffd54f; font-weight: 700; }
+  #lobbyInfo a { color: #66bb6a; text-decoration: none; font-weight: bold; }
 
   .panel-btn {
-    padding: 12px;
-    font-size: 16px;
-    font-weight: 700;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    background: linear-gradient(180deg, var(--accent-hover), var(--accent));
-    color: #fff;
-    box-shadow: 0 4px 0 var(--accent-dark);
-    transition: transform .08s, box-shadow .08s;
-    flex-shrink: 0;
-  }
-  .panel-btn:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--accent-dark);
+    padding: 12px; font-size: 16px; font-weight: 700; border: none; border-radius: 8px;
+    cursor: pointer; background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+    color: #fff; box-shadow: 0 4px 0 var(--accent-dark); margin-top: auto;
   }
 
   .game-area {
-    flex: 1;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: radial-gradient(circle, #2a2a2a 0%, #121212 100%);
-    overflow: hidden;
+    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, #2a2a2a 0%, #121212 100%); overflow: hidden;
   }
-
-  .canvas-wrapper {
-    position: relative;
-    border-radius: 8px;
-    box-shadow: 0 10px 30px rgba(0,0,0,.8), 0 0 0 2px #000;
-  }
-
-  canvas {
-    display: block;
-    background: #000;
-    border-radius: 8px;
-  }
+  .canvas-wrapper { position: relative; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.8), 0 0 0 2px #000; }
+  canvas { display: block; background: #000; border-radius: 8px; }
 
   .hud {
-    position: absolute;
-    top: 15px;
-    left: 15px;
-    right: 15px;
-    display: flex;
-    justify-content: space-between;
-    font-size: 18px;
-    font-weight: 700;
-    text-shadow: 0 2px 4px rgba(0,0,0,.9);
-    pointer-events: none;
-    z-index: 5;
+    position: absolute; top: 15px; left: 15px; right: 15px;
+    display: flex; justify-content: space-between; font-size: 18px; font-weight: 700;
+    text-shadow: 0 2px 4px rgba(0,0,0,.9); pointer-events: none; z-index: 5;
   }
-  .hud .score1 { color: #ffd54f; }
-  .hud .score2 { color: #aed581; }
-  .hud .best  { color: #aed581; }
 
   .overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: rgba(0,0,0,.85);
-    backdrop-filter: blur(4px);
-    z-index: 10;
-    text-align: center;
-    border-radius: 8px;
-    transition: opacity 0.3s ease;
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.85); backdrop-filter: blur(4px); z-index: 10; text-align: center;
+    border-radius: 8px; transition: opacity 0.3s;
   }
-  .overlay.hidden {
-    opacity: 0;
-    pointer-events: none;
-  }
-  .overlay h2 {
-    font-size: 32px;
-    margin: 0 0 10px;
-    text-shadow: 0 4px 12px rgba(0,0,0,.6);
-  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .overlay h2 { font-size: 32px; margin: 0 0 10px; text-shadow: 0 4px 12px rgba(0,0,0,.6); }
   .overlay h2.gameover { color: #ff5252; }
-  .overlay h2.pause    { color: var(--warn); }
-  .overlay p {
-    margin: 5px 0;
-    font-size: 16px;
-    color: #ddd;
-  }
+  .overlay p { margin: 5px 0; font-size: 16px; color: #ddd; }
   .overlay .btn {
-    padding: 12px 30px;
-    font-size: 16px;
-    font-weight: 700;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    background: linear-gradient(180deg, var(--accent-hover), var(--accent));
-    color: #fff;
-    box-shadow: 0 4px 0 var(--accent-dark);
-  }
-  .overlay .btn:active {
-    transform: translateY(3px);
-    box-shadow: 0 1px 0 var(--accent-dark);
-  }
-  .overlay .btn.warn {
-    background: linear-gradient(180deg, #ffcc80, #fb8c00);
-    box-shadow: 0 4px 0 var(--warn-dark);
-  }
-  .overlay .btn.warn:active {
-    box-shadow: 0 1px 0 var(--warn-dark);
-  }
-  .overlay .btn.secondary {
-    background: linear-gradient(180deg, #90a4ae, #546e7a);
-    box-shadow: 0 4px 0 #37474f;
-  }
-  .overlay .btn.secondary:active {
-    box-shadow: 0 1px 0 #37474f;
-  }
-
-  .overlay-buttons {
-    display: flex;
-    gap: 12px;
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
+    margin-top: 20px; padding: 12px 30px; font-size: 16px; font-weight: 700;
+    border: none; border-radius: 8px; cursor: pointer;
+    background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: #fff;
   }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>ЗМЕЙКА</h1>
+  <h1>ЗМЕЙКА ОНЛАЙН</h1>
 </header>
 
 <div class="main-layout">
   <div class="settings-panel" id="settingsPanel">
     <h3>Настройки</h3>
 
-    <!-- Переключатель на 3 режима -->
     <div class="mode-switch" id="modeSwitch">
       <button data-mode="1" class="active">1 игрок</button>
       <button data-mode="2">2 игрока</button>
       <button data-mode="3">Онлайн</button>
     </div>
 
-    <!-- Блок для онлайн-настроек (появляется в режиме 3) -->
-    <div id="onlineControls">
-      <button id="createRoomBtn">Создать игру</button>
-      <input type="text" id="roomInput" placeholder="ID комнаты (если вы друг)" />
-      <button id="joinRoomBtn">Присоединиться</button>
-    </div>
-
-    <div class="preset-buttons">
-      <button class="preset-btn" data-preset="classic">Классика</button>
-      <button class="preset-btn" data-preset="dark">Тёмная</button>
-      <button class="preset-btn" data-preset="neon">Неон</button>
-      <button class="preset-btn" data-preset="berry">Ягода</button>
-    </div>
-
-    <div class="setting-group">
-      <label>Размер поля: <span id="gridSizeVal">20</span></label>
-      <input type="range" id="gridSizeRange" min="10" max="40" step="1" value="20">
-    </div>
-
-    <div class="setting-group">
-      <label>Скорость (мс/шаг): <span id="speedVal">120</span></label>
-      <input type="range" id="speedRange" min="40" max="300" step="10" value="120">
-    </div>
-
     <div class="color-row">
       <span>Цвет поля</span>
       <input type="color" id="colorGrid" value="#7cc242">
     </div>
-
     <div class="color-row">
       <span>Цвет змейки 1</span>
       <input type="color" id="colorSnake" value="#ff9800">
     </div>
-
-    <div class="color-row" id="snake2ColorRow" style="display: none;">
+    <div class="color-row" id="snake2ColorRow" style="display:none">
       <span>Цвет змейки 2</span>
       <input type="color" id="colorSnake2" value="#2196f3">
     </div>
-
     <div class="color-row">
       <span>Цвет яблок</span>
       <input type="color" id="colorApple" value="#e53935">
     </div>
 
-    <div class="color-row">
-      <span>Цвет особых яблок</span>
-      <input type="color" id="colorGoldenApple" value="#ffeb3b">
-    </div>
-
-    <div class="leaderboard">
-      <h4>Таблица лидеров</h4>
-      <div class="leaderboard-row">
-        <span class="name">Игрок 1</span>
-        <span class="score" id="leaderboardBest1">0</span>
-      </div>
-      <div class="leaderboard-row" id="leaderboardRow2" style="display: none;">
-        <span class="name">Игрок 2</span>
-        <span class="score" id="leaderboardBest2">0</span>
-      </div>
+    <div id="onlineControls">
+      <button id="createRoomBtn">Создать игру</button>
+      <input type="text" id="roomInput" placeholder="ID комнаты" />
+      <button id="joinRoomBtn">Присоединиться</button>
+      <div id="lobbyInfo"></div>
     </div>
 
     <button class="panel-btn" id="applyBtn">Применить и играть</button>
   </div>
 
-  <div class="game-area" id="gameArea">
+  <div class="game-area">
     <div class="canvas-wrapper" id="canvasWrapper">
       <div class="hud">
-        <span class="score1" id="scoreDisplay1">Счёт 1: 0</span>
-        <span class="best" id="scoreDisplay2">Рекорд: 0</span>
+        <span id="scoreDisplay1">Счёт: 0</span>
+        <span id="scoreDisplay2"></span>
       </div>
       <canvas id="game"></canvas>
-
       <div id="overlay" class="overlay">
         <h2 id="ovTitle">Готов?</h2>
-        <p id="ovText">Настрой игру слева и нажми «Играть»</p>
-        <p id="ovText2">Стрелки / WASD — движение, Пробел — пауза</p>
-        <div class="overlay-buttons" id="ovButtons">
+        <p id="ovText">Настрой игру и нажми «Играть»</p>
+        <div id="ovButtons">
           <button class="btn" id="overlayStartBtn">Играть</button>
         </div>
       </div>
@@ -459,100 +209,80 @@
 </div>
 
 <script>
-(() => {
-  // Подключение к серверу (Socket.IO)
-  const socket = io();
-  let currentRoomId = null;
-  let mySnakeIndex = 0;
+// ВСТАВЬТЕ СЮДА ВАШИ КЛЮЧИ ИЗ FIREBASE
+const firebaseConfig = {
+  apiKey: "AIzaSyAXJjRun4hoaJR1qfmsVQQ9M4R-lWBejq0",
+  authDomain: "snake-online-game-8d3c6.firebaseapp.com",
+  databaseURL: "https://snake-online-game-8d3c6-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "snake-online-game-8d3c6",
+  storageBucket: "snake-online-game-8d3c6.firebasestorage.app",
+  messagingSenderId: "657517446452",
+  appId: "1:657517446452:web:5b2ba64929cc1c9d40d161",
+  measurementId: "G-HHQFYG4FG5"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
 
+(() => {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const wrapper = document.getElementById('canvasWrapper');
   const settingsPanel = document.getElementById('settingsPanel');
-
+  
   const overlay = document.getElementById('overlay');
   const ovTitle = document.getElementById('ovTitle');
   const ovText = document.getElementById('ovText');
-  const ovText2 = document.getElementById('ovText2');
   const ovButtons = document.getElementById('ovButtons');
 
-  const applyBtn = document.getElementById('applyBtn');
   const scoreDisplay1 = document.getElementById('scoreDisplay1');
   const scoreDisplay2 = document.getElementById('scoreDisplay2');
-  const leaderboardBest1 = document.getElementById('leaderboardBest1');
-  const leaderboardBest2 = document.getElementById('leaderboardBest2');
-  const leaderboardRow2 = document.getElementById('leaderboardRow2');
+
+  const modeSwitch = document.getElementById('modeSwitch');
+  const onlineControls = document.getElementById('onlineControls');
   const snake2ColorRow = document.getElementById('snake2ColorRow');
 
-  const gridSizeRange = document.getElementById('gridSizeRange');
-  const gridSizeVal = document.getElementById('gridSizeVal');
-  const speedRange = document.getElementById('speedRange');
-  const speedVal = document.getElementById('speedVal');
   const colorGrid = document.getElementById('colorGrid');
   const colorSnake = document.getElementById('colorSnake');
   const colorSnake2 = document.getElementById('colorSnake2');
   const colorApple = document.getElementById('colorApple');
-  const colorGoldenApple = document.getElementById('colorGoldenApple');
-  const modeSwitch = document.getElementById('modeSwitch');
-  
-  // Элементы онлайн-блока
-  const onlineControls = document.getElementById('onlineControls');
+
   const createRoomBtn = document.getElementById('createRoomBtn');
   const joinRoomBtn = document.getElementById('joinRoomBtn');
   const roomInput = document.getElementById('roomInput');
+  const lobbyInfo = document.getElementById('lobbyInfo');
+  const applyBtn = document.getElementById('applyBtn');
 
-  // ==== Настройки ====
-  let cols = 20, rows = 20;
-  let stepDuration = 120;
-  let snakeColor = '#ff9800';
-  let headColor = '#ff6d00';
-  let snakeColor2 = '#2196f3';
-  let headColor2 = '#1976d2';
-  let appleColor = '#e53935';
-  let goldenAppleColor = '#ffeb3b';
-  let grassLight = '#7cc242';
-  let grassDark = '#6cb13a';
+  // Настройки игры
+  const COLS = 24, ROWS = 24;
+  let CELL = 20;
   let gameMode = 1;
 
-  const MIN_CELL_SIZE = 16;
-  let CELL = MIN_CELL_SIZE;
-
-  // ==== Состояние ====
-  let snakes = [];
-  let apples = [];           
-  let scores = [0, 0];
+  // Состояние
   let running = false;
-  let paused = false;
-  let lastTime = 0, accTime = 0, speedMultiplier = 1;
-  let bestScores = JSON.parse(localStorage.getItem('snakeBestScores') || '[0, 0]');
-  
-  let appleSpawnTimer = 0;   
-  let appleSpawnInterval = 0;
+  let isHost = false;
+  let roomId = null;
+  let snake1 = [], snake2 = [];
+  let apple = {};
+  let dir1 = {x:1,y:0}, nextDir1 = {x:1,y:0};
+  let dir2 = {x:-1,y:0}, nextDir2 = {x:-1,y:0};
+  let score1 = 0, score2 = 0;
+  let lastTime = 0, accTime = 0;
+  const TICK_RATE = 120;
 
-  // Восстановление настроек
-  const saved = JSON.parse(localStorage.getItem('snakeSettings') || '{}');
-  if (saved.cols) cols = saved.cols;
-  if (saved.stepDuration) stepDuration = saved.stepDuration;
-  if (saved.snakeColor) snakeColor = saved.snakeColor;
-  if (saved.snakeColor2) snakeColor2 = saved.snakeColor2;
-  if (saved.appleColor) appleColor = saved.appleColor;
-  if (saved.goldenAppleColor) goldenAppleColor = saved.goldenAppleColor;
-  if (saved.grassLight) grassLight = saved.grassLight;
-  if (saved.gameMode) gameMode = saved.gameMode;
-
-  // UI Init
-  gridSizeRange.value = cols;
-  gridSizeVal.textContent = cols;
-  speedRange.value = stepDuration;
-  speedVal.textContent = stepDuration;
-  colorSnake.value = snakeColor;
-  colorSnake2.value = snakeColor2;
-  colorApple.value = appleColor;
-  colorGoldenApple.value = goldenAppleColor;
-  colorGrid.value = grassLight;
-  updateDerivedColors();
-  updateLeaderboard();
-  updateModeUI();
+  // ==== Адаптивный размер ====
+  function resizeCanvas() {
+    const padding = 80;
+    const w = Math.max(200, window.innerWidth - 340 - padding);
+    const h = Math.max(200, window.innerHeight - 80 - padding);
+    CELL = Math.max(10, Math.min(Math.floor(w / COLS), Math.floor(h / ROWS)));
+    wrapper.style.width = (CELL * COLS) + 'px';
+    wrapper.style.height = (CELL * ROWS) + 'px';
+    canvas.width = CELL * COLS;
+    canvas.height = CELL * ROWS;
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+  }
+  window.addEventListener('resize', () => { resizeCanvas(); if(!running) draw(); });
 
   function shade(hex, percent) {
     const num = parseInt(hex.slice(1), 16);
@@ -563,317 +293,147 @@
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  function updateDerivedColors() {
-    headColor = shade(snakeColor, -20);
-    headColor2 = shade(snakeColor2, -20);
-    grassDark = shade(grassLight, -15);
-  }
-
-  function updateLeaderboard() {
-    leaderboardBest1.textContent = bestScores[0] || 0;
-    leaderboardBest2.textContent = bestScores[1] || 0;
-  }
-
-  function updateModeUI() {
-    modeSwitch.querySelectorAll('button').forEach(b => {
-      b.classList.toggle('active', Number(b.dataset.mode) === gameMode);
-    });
-    snake2ColorRow.style.display = gameMode === 2 ? 'flex' : 'none';
-    leaderboardRow2.style.display = gameMode === 2 ? 'flex' : 'none';
-    onlineControls.style.display = gameMode === 3 ? 'flex' : 'none';
-  }
-
-  function saveSettings() {
-    localStorage.setItem('snakeSettings', JSON.stringify({
-      cols, stepDuration, snakeColor, snakeColor2, appleColor, goldenAppleColor, grassLight, gameMode
-    }));
-  }
-
-  function resizeCanvas() {
-    const padding = 80;
-    const availableW = Math.max(200, window.innerWidth - 340 - padding);
-    const availableH = Math.max(200, window.innerHeight - 80 - padding);
-
-    const maxCellW = Math.floor(availableW / cols);
-    const maxCellH = Math.floor(availableH / rows);
-
-    CELL = Math.max(MIN_CELL_SIZE, Math.min(maxCellW, maxCellH));
-
-    const w = CELL * cols;
-    const h = CELL * rows;
-
-    wrapper.style.width = w + 'px';
-    wrapper.style.height = h + 'px';
-    canvas.width = w;
-    canvas.height = h;
-
-    overlay.style.width = '100%';
-    overlay.style.height = '100%';
-  }
-
-  function reset() {
-    cols = Number(gridSizeRange.value);
-    rows = cols;
-    resizeCanvas();
-
-    // Начальные позиции в зависимости от режима
-    const s1 = {
-      body: [
-        {x: 3, y: Math.floor(rows/4)},
-        {x: 2, y: Math.floor(rows/4)},
-        {x: 1, y: Math.floor(rows/4)}
-      ],
-      dir: {x: 1, y: 0},
-      nextDir: {x: 1, y: 0},
-      color: snakeColor,
-      headColor: headColor,
-      id: 1,
-      started: false,
-      invulnTimer: 0
-    };
-
-    snakes = [s1];
-
-    if (gameMode === 2) {
-      const s2 = {
-        body: [
-          {x: cols - 4, y: Math.floor(rows*3/4)},
-          {x: cols - 3, y: Math.floor(rows*3/4)},
-          {x: cols - 2, y: Math.floor(rows*3/4)}
-        ],
-        dir: {x: -1, y: 0},
-        nextDir: {x: -1, y: 0},
-        color: snakeColor2,
-        headColor: headColor2,
-        id: 2,
-        started: false,
-        invulnTimer: 0
-      };
-      snakes.push(s2);
-    } else if (gameMode === 3) {
-      // В онлайне мы создаем массив змеек, но имена и цвета им присвоит сервер
-      // Пока что просто создадим пустые заготовки для 4 игроков
-      snakes = [];
-      // Инициализация произойдет после ответа от сервера
-    }
-
-    scores = [0, 0, 0, 0]; // До 4 игроков
-    accTime = 0;
-    speedMultiplier = 1;
-    appleSpawnTimer = 0;
-    
-    // В онлайне яблоки спавнятся каждую секунду
-    appleSpawnInterval = gameMode === 3 ? 1000 : (1000 + Math.random() * 2000); 
-    
-    apples = [];
-    spawnApple(); 
-    
-    scoreDisplay1.textContent = 'Счёт 1: 0';
-    if (gameMode === 3) {
-      scoreDisplay2.textContent = 'Счёт 2: 0';
-    } else if (gameMode === 2) {
-      scoreDisplay2.textContent = 'Счёт 2: 0';
-    } else {
-      scoreDisplay2.textContent = 'Рекорд: ' + (bestScores[0] || 0);
-    }
-  }
-
-  function spawnApple() {
-    let valid = false;
-    let attempts = 0;
-    while (!valid && attempts < 100) {
-      attempts++;
-      let isGolden = Math.random() < 0.1;
-      
-      let nx = Math.floor(Math.random() * cols);
-      let ny = Math.floor(Math.random() * rows);
-      
-      valid = !snakes.some(s => s.body.some(b => b.x === nx && b.y === ny)) &&
-              !apples.some(a => a.x === nx && a.y === ny);
-      
-      if (valid) {
-        apples.push({
-          x: nx,
-          y: ny,
-          golden: isGolden,
-          bobTimer: Math.random() * Math.PI * 2
-        });
-      }
-    }
-  }
-
+  // ==== Отрисовка ====
   function draw() {
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? grassLight : grassDark;
+    const c1 = colorGrid.value;
+    const c2 = shade(c1, -15);
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? c1 : c2;
         ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
       }
     }
 
-    const grad = ctx.createRadialGradient(
-      canvas.width/2, canvas.height/2, canvas.width*0.25,
-      canvas.width/2, canvas.height/2, canvas.width*0.75
-    );
-    grad.addColorStop(0, 'rgba(0,0,0,0)');
-    grad.addColorStop(1, 'rgba(0,0,0,0.3)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (apple.x !== undefined) {
+      drawApple(apple.x, apple.y, apple.golden);
+    }
 
-    if (snakes.length === 0) return;
-
-    apples.forEach(a => drawApple(a.x, a.y, a.golden, a.bobTimer));
-
-    snakes.forEach(s => {
-      if (s.invulnTimer > 0) {
-        ctx.shadowBlur = 15;
-        ctx.shadowColor = s.color;
-      } else {
-        ctx.shadowBlur = 0;
-      }
-
-      for (let i = s.body.length - 1; i >= 0; i--) {
-        drawSnakeSegment(s.body[i], i === 0, s);
-      }
-      ctx.shadowBlur = 0; 
-    });
+    drawSnake(snake1, colorSnake.value);
+    if (gameMode > 1) drawSnake(snake2, colorSnake2.value);
   }
 
-  function drawApple(gx, gy, isGolden, bobTimer) {
+  function drawApple(gx, gy, isGolden) {
     const cx = gx * CELL + CELL/2;
     const cy = gy * CELL + CELL/2;
-    const baseR = CELL * (isGolden ? 0.42 : 0.34);
-    const bob = Math.sin(bobTimer) * CELL * 0.05;
-    const drawCy = cy + bob;
+    const r  = CELL * 0.34;
+    const color = isGolden ? '#ffeb3b' : colorApple.value;
 
     if (isGolden) {
       ctx.shadowBlur = 15;
-      ctx.shadowColor = goldenAppleColor;
-    } else {
-      ctx.shadowBlur = 0;
+      ctx.shadowColor = '#ffeb3b';
     }
-
-    const r = baseR;
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r*0.95, r*0.9, r*0.35, 0, 0, Math.PI*2);
-    ctx.fill();
-
-    if (isGolden) {
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = goldenAppleColor;
-    }
-
-    const color = isGolden ? goldenAppleColor : appleColor;
-    const g = ctx.createRadialGradient(cx - r*0.3, drawCy - r*0.35, r*0.15, cx, drawCy, r);
+    
+    const g = ctx.createRadialGradient(cx - r*0.3, cy - r*0.35, r*0.15, cx, cy, r);
     g.addColorStop(0, shade(color, 25));
     g.addColorStop(0.6, color);
     g.addColorStop(1, shade(color, -25));
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(cx, drawCy, r, 0, Math.PI*2);
+    ctx.arc(cx, cy, r, 0, Math.PI*2);
     ctx.fill();
-    
     ctx.shadowBlur = 0;
-
-    ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.beginPath();
-    ctx.ellipse(cx - r*0.35, drawCy - r*0.4, r*0.22, r*0.13, -0.6, 0, Math.PI*2);
-    ctx.fill();
-
-    ctx.strokeStyle = '#5d4037';
-    ctx.lineWidth = Math.max(1.5, CELL*0.06);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, drawCy - r*0.85);
-    ctx.quadraticCurveTo(cx + r*0.15, drawCy - r*1.15, cx + r*0.05, drawCy - r*1.35);
-    ctx.stroke();
-
-    ctx.fillStyle = '#43a047';
-    ctx.beginPath();
-    ctx.ellipse(cx + r*0.35, drawCy - r*1.05, r*0.32, r*0.16, -0.5, 0, Math.PI*2);
-    ctx.fill();
   }
-    function drawSnakeSegment(seg, isHead, snakeObj) {
-    const x = seg.x * CELL;
-    const y = seg.y * CELL;
-    const pad = CELL * 0.08;
-    const size = CELL - pad*2;
-    const radius = isHead ? CELL*0.32 : CELL*0.28;
 
-    ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    roundRect(x + pad + 1, y + pad + 2, size, size, radius);
-    ctx.fill();
+  function drawSnake(snake, color) {
+    if (!snake || snake.length === 0) return;
+    const headColor = shade(color, -20);
 
-    if (isHead) {
-      const g = ctx.createRadialGradient(
-        x + CELL*0.4, y + CELL*0.4, CELL*0.1,
-        x + CELL*0.5, y + CELL*0.5, CELL*0.55
-      );
-      g.addColorStop(0, shade(snakeObj.headColor, 20));
-      g.addColorStop(1, snakeObj.headColor);
-      ctx.fillStyle = g;
+    for (let i = snake.length - 1; i >= 0; i--) {
+      const seg = snake[i];
+      const x = seg.x * CELL;
+      const y = seg.y * CELL;
+      const pad = CELL * 0.08;
+      const size = CELL - pad*2;
+      const radius = i === 0 ? CELL*0.32 : CELL*0.28;
+
+      ctx.fillStyle = i === 0 ? headColor : color;
+      ctx.beginPath();
+      ctx.roundRect(x + pad, y + pad, size, size, radius);
+      ctx.fill();
+      
+      if (i === 0) {
+        // Глаза
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(x + CELL*0.3, y + CELL*0.3, CELL*0.1, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + CELL*0.7, y + CELL*0.3, CELL*0.1, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#000';
+        ctx.beginPath(); ctx.arc(x + CELL*0.3, y + CELL*0.3, CELL*0.05, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x + CELL*0.7, y + CELL*0.3, CELL*0.05, 0, Math.PI*2); ctx.fill();
+      }
+    }
+  }
+
+  // ==== Игровая логика (выполняется только у хоста) ====
+  function placeApple() {
+    apple = {
+      x: Math.floor(Math.random() * COLS),
+      y: Math.floor(Math.random() * ROWS),
+      golden: Math.random() < 0.1
+    };
+    if (isHost && roomId) {
+      db.ref(`rooms/${roomId}/state/apple`).set(apple);
+    }
+  }
+
+  function tick() {
+    if (!isHost) return;
+
+    // Двигаем первую змейку
+    dir1 = nextDir1;
+    let head1 = { x: snake1[0].x + dir1.x, y: snake1[0].y + dir1.y };
+
+    // Простая логика столкновений (в онлайн-режиме пока только со стенами и собой)
+    if (head1.x < 0 || head1.x >= COLS || head1.y < 0 || head1.y >= ROWS || 
+        snake1.slice(1).some(s => s.x === head1.x && s.y === head1.y)) {
+      endGame(1);
+      return;
+    }
+
+    snake1.unshift(head1);
+    if (head1.x === apple.x && head1.y === apple.y) {
+      score1 += apple.golden ? 2 : 1;
+      if (apple.golden) snake1.push({...snake1[snake1.length-1]});
+      placeApple();
     } else {
-      ctx.fillStyle = snakeObj.color;
+      snake1.pop();
     }
-    roundRect(x + pad, y + pad, size, size, radius);
-    ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-    ctx.lineWidth = Math.max(1, CELL*0.05);
-    roundRect(x + pad + 1, y + pad + 1, size - 2, size - 2, radius*0.9);
-    ctx.stroke();
-
-    if (isHead) {
-      const cx = x + CELL/2;
-      const cy = y + CELL/2;
-      const er = CELL * 0.11;
-      const dir = snakeObj.dir;
-      let ex1, ey1, ex2, ey2;
-      if (dir.x === 1)      { ex1 = cx + er*1.2; ey1 = cy - er*1.6; ex2 = cx + er*1.2; ey2 = cy + er*1.6; }
-      else if (dir.x === -1){ ex1 = cx - er*1.2; ey1 = cy - er*1.6; ex2 = cx - er*1.2; ey2 = cy + er*1.6; }
-      else if (dir.y === -1){ ex1 = cx - er*1.6; ey1 = cy - er*1.2; ex2 = cx + er*1.6; ey2 = cy - er*1.2; }
-      else                  { ex1 = cx - er*1.6; ey1 = cy + er*1.2; ex2 = cx + er*1.6; ey2 = cy + er*1.2; }
-
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(ex1, ey1, er*1.3, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(ex2, ey2, er*1.3, 0, Math.PI*2); ctx.fill();
-
-      ctx.fillStyle = '#3e2723';
-      ctx.beginPath(); ctx.arc(ex1 + dir.x*er*0.4, ey1 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(ex2 + dir.x*er*0.4, ey2 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
-
-      ctx.strokeStyle = '#e53935';
-      ctx.lineWidth = Math.max(1.5, CELL*0.05);
-      ctx.lineCap = 'round';
-      let tx = cx, ty = cy;
-      if (dir.x === 1) tx = x + CELL + CELL*0.12;
-      if (dir.x === -1) tx = x - CELL*0.12;
-      if (dir.y === 1) ty = y + CELL + CELL*0.12;
-      if (dir.y === -1) ty = y - CELL*0.12;
-      const mx = (cx + tx)/2, my = (cy + ty)/2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(mx, my);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(mx, my);
-      ctx.lineTo(tx - dir.y*CELL*0.1, ty - dir.x*CELL*0.1);
-      ctx.moveTo(mx, my);
-      ctx.lineTo(tx + dir.y*CELL*0.1, ty + dir.x*CELL*0.1);
-      ctx.stroke();
+    // Двигаем вторую змейку (в локальном режиме)
+    if (gameMode === 2) {
+      dir2 = nextDir2;
+      let head2 = { x: snake2[0].x + dir2.x, y: snake2[0].y + dir2.y };
+      if (head2.x < 0 || head2.x >= COLS || head2.y < 0 || head2.y >= ROWS || 
+          snake2.slice(1).some(s => s.x === head2.x && s.y === head2.y)) {
+        endGame(2);
+        return;
+      }
+      snake2.unshift(head2);
+      if (head2.x === apple.x && head2.y === apple.y) {
+        score2 += apple.golden ? 2 : 1;
+        if (apple.golden) snake2.push({...snake2[snake2.length-1]});
+        placeApple();
+      } else {
+        snake2.pop();
+      }
     }
+
+    // Отправляем состояние в Firebase (если онлайн)
+    if (gameMode === 3 && roomId) {
+      db.ref(`rooms/${roomId}/state`).update({
+        snake1: snake1,
+        apple: apple,
+        score1: score1
+      });
+    }
+
+    updateUI();
+    draw();
   }
 
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+  function updateUI() {
+    scoreDisplay1.textContent = 'Счёт 1: ' + score1;
+    if (gameMode > 1) scoreDisplay2.textContent = 'Счёт 2: ' + score2;
+    else scoreDisplay2.textContent = '';
   }
 
   function loop(time) {
@@ -882,615 +442,174 @@
     const dt = time - lastTime;
     lastTime = time;
 
-    if (!paused) {
-      // Таймер спавна яблок (в мультиплеере чаще)
-      if (gameMode >= 2) {
-        appleSpawnTimer += dt;
-        if (appleSpawnTimer >= appleSpawnInterval) {
-          appleSpawnTimer = 0;
-          appleSpawnInterval = gameMode === 3 ? 1000 : (1000 + Math.random() * 2000);
-          spawnApple();
-          
-          // В онлайне главный игрок (хост) рассылает яблоко всем
-          if (gameMode === 3 && mySnakeIndex === 0) {
-            socket.emit('spawnApple', { roomId: currentRoomId, apple: apples[apples.length - 1] });
-          }
-        }
-      }
-
-      snakes.forEach(s => {
-        if (s.invulnTimer > 0) {
-          s.invulnTimer = Math.max(0, s.invulnTimer - dt);
-        }
-      });
-
-      const effectiveStep = stepDuration / speedMultiplier;
+    if (isHost || gameMode < 3) {
       accTime += dt;
-      
-      while (accTime >= effectiveStep) {
-        accTime -= effectiveStep;
-        if (!stepLogic()) return; 
+      if (accTime >= TICK_RATE) {
+        accTime -= TICK_RATE;
+        tick();
       }
     }
+    
+    // Клиент (онлайн) рисует то, что пришло из Firebase
+    if (gameMode === 3 && !isHost) {
+      draw(); 
+    }
 
-    apples.forEach(a => a.bobTimer += dt * 0.005);
-    draw();
     requestAnimationFrame(loop);
   }
 
-  function stepLogic() {
-    snakes.forEach(s => { 
-      if (s.started) s.dir = s.nextDir; 
+  // ==== Firebase Слушатели (для клиента) ====
+  function listenToRoom(id) {
+    db.ref(`rooms/${id}/state`).on('value', (snapshot) => {
+      const state = snapshot.val();
+      if (state) {
+        snake1 = state.snake1 || [];
+        apple = state.apple || {};
+        score1 = state.score1 || 0;
+        updateUI();
+        if (gameMode === 3 && !isHost) draw();
+      }
     });
-
-    const newHeads = snakes.map(s => {
-      if (!s.started) return { x: s.body[0].x, y: s.body[0].y };
-      return { x: s.body[0].x + s.dir.x, y: s.body[0].y + s.dir.y };
-    });
-
-    let loserId = 0; 
-    for (let i = 0; i < snakes.length; i++) {
-      if (!snakes[i].started) continue; 
-      
-      const head = newHeads[i];
-      const isInvuln = snakes[i].invulnTimer > 0;
-      
-      if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows) {
-        if (!isInvuln) { loserId = snakes[i].id; break; }
-        else { head.x = (head.x + cols) % cols; head.y = (head.y + rows) % rows; }
-      }
-      
-      if (snakes[i].body.some(b => b.x === head.x && b.y === head.y)) {
-        if (!isInvuln) { loserId = snakes[i].id; break; }
-      }
-      
-      for (let j = 0; j < snakes.length; j++) {
-        if (i === j) continue;
-        if (snakes[j].body.some(b => b.x === head.x && b.y === head.y)) {
-          if (!isInvuln) { loserId = snakes[i].id; break; }
-        }
-      }
-      if (loserId) break;
-    }
-
-    if (!loserId && snakes.length >= 2) {
-      for (let i = 0; i < snakes.length; i++) {
-        for (let j = i + 1; j < snakes.length; j++) {
-          if (snakes[i].started && snakes[j].started && newHeads[i].x === newHeads[j].x && newHeads[i].y === newHeads[j].y) {
-            const inv1 = snakes[i].invulnTimer > 0;
-            const inv2 = snakes[j].invulnTimer > 0;
-            if (!inv1 && !inv2) return gameOver(-1);
-            if (!inv1) return gameOver(snakes[i].id);
-            if (!inv2) return gameOver(snakes[j].id);
-          }
-        }
-      }
-    }
-
-    if (loserId) {
-      return gameOver(loserId);
-    }
-
-    let ateApple = false;
-    for (let i = 0; i < snakes.length; i++) {
-      if (!snakes[i].started) continue;
-
-      const s = snakes[i];
-      const head = newHeads[i];
-      s.body.unshift(head); 
-
-      let ateThisStep = false;
-      let goldenEaten = false;
-
-      for (let aIdx = apples.length - 1; aIdx >= 0; aIdx--) {
-        const a = apples[aIdx];
-        if (head.x === a.x && head.y === a.y) {
-          ateApple = true;
-          ateThisStep = true;
-          
-          if (a.golden) {
-            goldenEaten = true;
-            scores[i] += 2;
-            s.invulnTimer = 5000; 
-          } else {
-            scores[i] += 1;
-          }
-          
-          updateScoreUI();
-          if (scores[i] > (bestScores[i] || 0)) {
-            bestScores[i] = scores[i];
-            updateLeaderboard();
-            localStorage.setItem('snakeBestScores', JSON.stringify(bestScores));
-          }
-          
-          apples.splice(aIdx, 1);
-        }
-      }
-
-      if (!ateThisStep) {
-        s.body.pop(); 
-      } else if (goldenEaten) {
-        const lastSeg = s.body[s.body.length - 1];
-        s.body.push({x: lastSeg.x, y: lastSeg.y});
-      }
-
-      if (gameMode < 3 && ateThisStep) {
-        spawnApple();
-      }
-    }
-
-    if (ateApple) {
-      speedMultiplier = Math.min(3, 1 + Math.max(...scores) * 0.04);
-    }
-
-    return true;
   }
 
-  function updateScoreUI() {
-    // В онлайне счёт отображается в зависимости от количества игроков
-    if (gameMode === 3) {
-      let html = '';
-      for(let i=0; i<snakes.length; i++) {
-        html += `<div style="color:${snakes[i].color}">Игрок ${i+1}: ${scores[i]}</div>`;
-      }
-      // Выводим в правый верхний угол (пока используем 2 строки)
-      scoreDisplay1.innerHTML = `Счёт 1: ${scores[0]}`;
-      scoreDisplay2.innerHTML = snakes.length > 1 ? `Счёт 2: ${scores[1]}` : '';
+  // ==== Управление ====
+  document.addEventListener('keydown', (e) => {
+    if (!running) return;
+    
+    let newDir = null;
+    let target = 0; // 0 - змейка 1, 1 - змейка 2
+
+    if (gameMode === 1 || gameMode === 3) {
+      if (['ArrowUp','w','W','ц','Ц'].includes(e.key)) newDir = {x:0,y:-1};
+      if (['ArrowDown','s','S','ы','Ы'].includes(e.key)) newDir = {x:0,y:1};
+      if (['ArrowLeft','a','A','ф','Ф'].includes(e.key)) newDir = {x:-1,y:0};
+      if (['ArrowRight','d','D','в','В'].includes(e.key)) newDir = {x:1,y:0};
     } else if (gameMode === 2) {
-      scoreDisplay1.textContent = 'Счёт 1: ' + scores[0];
-      scoreDisplay2.textContent = 'Счёт 2: ' + scores[1];
-    } else {
-      scoreDisplay1.textContent = 'Счёт 1: ' + scores[0];
-      scoreDisplay2.textContent = 'Рекорд: ' + (bestScores[0] || 0);
+      if (['w','W','ц','Ц'].includes(e.key)) { newDir = {x:0,y:-1}; target=0; }
+      if (['s','S','ы','Ы'].includes(e.key)) { newDir = {x:0,y:1}; target=0; }
+      if (['a','A','ф','Ф'].includes(e.key)) { newDir = {x:-1,y:0}; target=0; }
+      if (['d','D','в','В'].includes(e.key)) { newDir = {x:1,y:0}; target=0; }
+      if (['ArrowUp'].includes(e.key)) { newDir = {x:0,y:-1}; target=1; }
+      if (['ArrowDown'].includes(e.key)) { newDir = {x:0,y:1}; target=1; }
+      if (['ArrowLeft'].includes(e.key)) { newDir = {x:-1,y:0}; target=1; }
+      if (['ArrowRight'].includes(e.key)) { newDir = {x:1,y:0}; target=1; }
     }
-  }
 
-  // ==== Сокеты (Онлайн) ====
-  socket.on('roomCreated', (roomId) => {
-    currentRoomId = roomId;
-    mySnakeIndex = 0;
-    alert('Лобби создано! Ссылка для друга: ' + window.location.origin + '?room=' + roomId);
-    // В онлайне мы не используем startGame() напрямую, а ждем второго игрока
-    // Но для теста можно запустить поле
-    resetOnlineGame();
-  });
-
-  socket.on('playerJoined', (data) => {
-    // Кто-то присоединился, обновляем змеек
-    updateOnlineSnakes(data.players);
-  });
-
-  socket.on('opponentMoved', ({ snakeIndex, direction }) => {
-    if (snakes[snakeIndex]) {
-      snakes[snakeIndex].started = true;
-      snakes[snakeIndex].nextDir = direction;
+    if (newDir) {
+      e.preventDefault();
+      if (target === 0 && !(dir1.x === -newDir.x && dir1.y === -newDir.y)) nextDir1 = newDir;
+      if (target === 1 && !(dir2.x === -newDir.x && dir2.y === -newDir.y)) nextDir2 = newDir;
+      
+      if (gameMode === 3 && roomId && !isHost) {
+        db.ref(`rooms/${roomId}/input2`).set(newDir);
+      }
     }
   });
 
-  socket.on('serverSpawnApple', (appleData) => {
-    if (gameMode === 3 && mySnakeIndex !== 0) {
-      apples.push(appleData);
-    }
-  });
-
-  socket.on('joinError', (msg) => {
-    alert(msg);
-  });
-
-  function resetOnlineGame() {
-    reset();
+  // ==== Старт игры ====
+  function startGame() {
     running = true;
-    paused = false;
     lastTime = 0;
     accTime = 0;
-    hideOverlay();
-    requestAnimationFrame(loop);
-  }
-
-  function updateOnlineSnakes(players) {
-    // Пересобираем массив snakes на основе подключившихся игроков
-    const newSnakes = [];
-    players.forEach(p => {
-      const existing = snakes.find(s => s.id === p.snakeIndex + 1);
-      if (existing) {
-        newSnakes.push(existing);
-      } else {
-        // Создаем новую змейку для подключившегося
-        newSnakes.push({
-          body: [
-            {x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows)},
-            {x: Math.floor(Math.random() * cols), y: Math.floor(Math.random() * rows)}
-          ],
-          dir: {x: 1, y: 0},
-          nextDir: {x: 1, y: 0},
-          color: p.color || '#ff9800',
-          headColor: shade(p.color || '#ff9800', -20),
-          id: p.snakeIndex + 1,
-          started: false,
-          invulnTimer: 0
-        });
-      }
-    });
-    snakes = newSnakes;
-    draw();
-  }
-
-  // ==== Кнопки онлайна ====
-  createRoomBtn.addEventListener('click', () => {
-    socket.emit('createRoom', { cols, snakeColor });
-  });
-
-  joinRoomBtn.addEventListener('click', () => {
-    const roomId = roomInput.value.trim();
-    if (roomId) {
-      socket.emit('joinRoom', { roomId, playerColor: snakeColor2 });
-    } else {
-      alert('Введите ID комнаты');
-    }
-  });
-
-  // Проверка URL на наличие параметра ?room=
-  const urlParams = new URLSearchParams(window.location.search);
-  const roomFromUrl = urlParams.get('room');
-  if (roomFromUrl) {
-    roomInput.value = roomFromUrl;
-    // Автоматически переключаем на 3 режим
-    gameMode = 3;
-    updateModeUI();
-  }
-
-  // ==== Остальные функции (пауза, геймовер, старт) ====
-  function showPause() {
-    paused = true;
-    ovTitle.textContent = 'Пауза';
-    ovTitle.className = 'pause';
-    ovText.textContent = 'Игра приостановлена';
-    ovText2.textContent = '';
-    
-    ovButtons.innerHTML = `
-      <button class="btn" id="pauseResumeBtn">Продолжить</button>
-      <button class="btn warn" id="pauseRestartBtn">Начать заново</button>
-      <button class="btn secondary" id="pauseNewGameBtn">Новая игра</button>
-    `;
-    overlay.classList.remove('hidden');
-
-    document.getElementById('pauseResumeBtn').addEventListener('click', (e) => {
-      e.target.blur();
-      hideOverlay();
-      paused = false;
-      lastTime = 0;
-      accTime = 0;
-    });
-    document.getElementById('pauseRestartBtn').addEventListener('click', (e) => {
-      e.target.blur();
-      hideOverlay();
-      reset();
-      paused = false;
-      lastTime = 0;
-      accTime = 0;
-    });
-    document.getElementById('pauseNewGameBtn').addEventListener('click', (e) => {
-      e.target.blur();
-      hideOverlay();
-      running = false;
-      paused = false;
-      settingsPanel.classList.remove('disabled');
-      showStart();
-    });
-  }
-
-  function hideOverlay() { overlay.classList.add('hidden'); }
-
-  function gameOver(loserId) {
-    running = false;
-    paused = false;
-    settingsPanel.classList.remove('disabled');
-
-    ovTitle.textContent = 'Игра окончена';
-    ovTitle.className = 'gameover';
-    
-    if (gameMode === 3) {
-       ovText.textContent = `Игрок ${loserId} врезался!`;
-       ovText2.textContent = 'Игра завершена.';
-    } else if (gameMode === 2) {
-      if (loserId === -1) ovText.textContent = 'Лобовое столкновение!';
-      else ovText.textContent = `Игрок ${loserId} врезался!`;
-      ovText2.textContent = `Счёт: Игрок 1 — ${scores[0]} | Игрок 2 — ${scores[1]}`;
-    } else {
-      ovText.textContent = 'Твой счёт: ' + scores[0];
-      ovText2.textContent = 'Рекорд: ' + (bestScores[0] || 0);
-    }
-
-    ovButtons.innerHTML = `<button class="btn" id="overlayStartBtn">В меню</button>`;
-    overlay.classList.remove('hidden');
-
-    document.getElementById('overlayStartBtn').addEventListener('click', (e) => {
-      e.target.blur();
-      showStart();
-    });
-    
-    return false;
-  }
-
-  function startGame() {
-    hideOverlay();
+    overlay.classList.add('hidden');
     settingsPanel.classList.add('disabled');
 
-    cols = Number(gridSizeRange.value);
-    stepDuration = Number(speedRange.value);
-    snakeColor = colorSnake.value;
-    snakeColor2 = colorSnake2.value;
-    appleColor = colorApple.value;
-    goldenAppleColor = colorGoldenApple.value;
-    grassLight = colorGrid.value;
-
-    updateDerivedColors();
-    saveSettings();
-
-    if (gameMode === 3) {
-       // В онлайне запуск игры контролируется кнопками сокета
-       alert("Используйте кнопки 'Создать игру' или 'Присоединиться'");
-       return;
+    if (gameMode === 1 || gameMode === 2) {
+      isHost = true;
+      snake1 = [{x:3,y:5},{x:2,y:5},{x:1,y:5}];
+      snake2 = [{x:COLS-4,y:15},{x:COLS-3,y:15},{x:COLS-2,y:15}];
+      dir1 = {x:1,y:0}; nextDir1 = {x:1,y:0};
+      dir2 = {x:-1,y:0}; nextDir2 = {x:-1,y:0};
+      score1 = 0; score2 = 0;
+      placeApple();
+      updateUI();
+      draw();
+      requestAnimationFrame(loop);
+    } else if (gameMode === 3) {
+      // Настройки онлайна обрабатываются кнопками ниже
     }
-
-    reset();
-    running = true;
-    paused = false;
-    lastTime = 0;
-    accTime = 0;
-
-    requestAnimationFrame(loop);
   }
 
-  function showStart() {
+  function endGame(loser) {
     running = false;
-    paused = false;
-    ovTitle.textContent = 'Готов?';
-    ovTitle.className = '';
-    ovText.textContent = 'Настрой игру слева и нажми «Играть»';
-    ovText2.textContent = 'Стрелки / WASD — движение, Пробел — пауза';
-    
-    ovButtons.innerHTML = `<button class="btn" id="overlayStartBtn">Играть</button>`;
+    ovTitle.textContent = 'Игра окончена';
+    ovTitle.className = 'gameover';
+    ovText.textContent = loser === 1 ? 'Игрок 1 врезался!' : (loser === 2 ? 'Игрок 2 врезался!' : 'Игра окончена');
+    ovButtons.innerHTML = `<button class="btn" onclick="location.reload()">Играть снова</button>`;
     overlay.classList.remove('hidden');
-
-    document.getElementById('overlayStartBtn').addEventListener('click', (e) => {
-      e.target.blur();
-      startGame();
-    });
+    settingsPanel.classList.remove('disabled');
   }
 
-  function drawPreview() {
-    if (running) return;
-    cols = Number(gridSizeRange.value);
-    rows = cols;
-    resizeCanvas();
-
-    const tempSnakes = [{
-      body: [
-        {x: Math.floor(cols/2),     y: Math.floor(rows/2)},
-        {x: Math.floor(cols/2) - 1, y: Math.floor(rows/2)},
-        {x: Math.floor(cols/2) - 2, y: Math.floor(rows/2)}
-      ],
-      dir: {x: 1, y: 0},
-      color: snakeColor,
-      headColor: headColor,
-      id: 1,
-      invulnTimer: 0
-    }];
-    
-    if (gameMode === 2) {
-      tempSnakes.push({
-        body: [
-          {x: cols - 5, y: Math.floor(rows*3/4)},
-          {x: cols - 4, y: Math.floor(rows*3/4)},
-          {x: cols - 3, y: Math.floor(rows*3/4)}
-        ],
-        dir: {x: -1, y: 0},
-        color: snakeColor2,
-        headColor: headColor2,
-        id: 2,
-        invulnTimer: 0
-      });
-    }
-
-    const tempApple = { x: Math.floor(cols/2) + 3, y: Math.floor(rows/2) };
-
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        ctx.fillStyle = (x + y) % 2 === 0 ? grassLight : grassDark;
-        ctx.fillRect(x * CELL, y * CELL, CELL, CELL);
-      }
-    }
-
-    drawApple(tempApple.x, tempApple.y, false, 0);
-
-    tempSnakes.forEach(s => {
-      for (let i = s.body.length - 1; i >= 0; i--) {
-        drawSnakeSegment(s.body[i], i === 0, s);
-      }
-    });
-  }
-
-  // ==== Слушатели настроек ====
+  // ==== Интерфейс ====
   modeSwitch.querySelectorAll('button').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.target.blur();
       gameMode = Number(e.target.dataset.mode);
-      updateModeUI();
-      drawPreview();
-    });
-  });
-
-  gridSizeRange.addEventListener('input', (e) => {
-    gridSizeVal.textContent = e.target.value;
-    drawPreview();
-  });
-
-  speedRange.addEventListener('input', (e) => {
-    speedVal.textContent = e.target.value;
-  });
-
-  colorGrid.addEventListener('input', (e) => {
-    grassLight = e.target.value;
-    grassDark = shade(grassLight, -15);
-    drawPreview();
-  });
-
-  colorSnake.addEventListener('input', (e) => {
-    snakeColor = e.target.value;
-    headColor = shade(snakeColor, -20);
-    drawPreview();
-  });
-
-  colorSnake2.addEventListener('input', (e) => {
-    snakeColor2 = e.target.value;
-    headColor2 = shade(snakeColor2, -20);
-    drawPreview();
-  });
-
-  colorApple.addEventListener('input', (e) => {
-    appleColor = e.target.value;
-    drawPreview();
-  });
-  
-  colorGoldenApple.addEventListener('input', (e) => {
-    goldenAppleColor = e.target.value;
-    drawPreview();
-  });
-
-  const presets = {
-    classic: { grid: 20, speed: 120, snake: '#ff9800', snake2: '#2196f3', apple: '#e53935', golden: '#ffeb3b', grass: '#7cc242' },
-    dark:    { grid: 16, speed: 100, snake: '#4caf50', snake2: '#ff5252', apple: '#ff5252', golden: '#ffeb3b', grass: '#2e7d32' },
-    neon:    { grid: 24, speed: 70,  snake: '#00e5ff', snake2: '#ff00ff', apple: '#ff00ff', golden: '#ffff00', grass: '#1a237e' },
-    berry:   { grid: 18, speed: 150, snake: '#ce93d8', snake2: '#ffcc80', apple: '#d81b60', golden: '#ffeb3b', grass: '#4a148c' }
-  };
-
-  document.querySelectorAll('.preset-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.target.blur();
-      const p = presets[e.target.dataset.preset];
-      gridSizeRange.value = p.grid;
-      gridSizeVal.textContent = p.grid;
-      speedRange.value = p.speed;
-      speedVal.textContent = p.speed;
-      colorSnake.value = p.snake;
-      colorSnake2.value = p.snake2;
-      colorApple.value = p.apple;
-      colorGoldenApple.value = p.golden;
-      colorGrid.value = p.grass;
-
-      snakeColor = p.snake;
-      snakeColor2 = p.snake2;
-      appleColor = p.apple;
-      goldenAppleColor = p.golden;
-      grassLight = p.grass;
-      headColor = shade(snakeColor, -20);
-      headColor2 = shade(snakeColor2, -20);
-      grassDark = shade(grassLight, -15);
-
-      drawPreview();
+      modeSwitch.querySelectorAll('button').forEach(b => b.classList.toggle('active', Number(b.dataset.mode) === gameMode));
+      
+      snake2ColorRow.style.display = gameMode === 2 ? 'flex' : 'none';
+      onlineControls.style.display = gameMode === 3 ? 'flex' : 'none';
+      scoreDisplay2.style.display = gameMode > 1 ? 'block' : 'none';
+      
+      draw();
     });
   });
 
   applyBtn.addEventListener('click', (e) => {
     e.target.blur();
+    if (gameMode === 3) {
+      alert('Используйте кнопки "Создать игру" или "Присоединиться"');
+    } else {
+      startGame();
+    }
+  });
+
+  // ==== Firebase Логика ====
+  createRoomBtn.addEventListener('click', () => {
+    roomId = Math.random().toString(36).substring(2, 8);
+    isHost = true;
+    db.ref(`rooms/${roomId}`).set({
+      state: {
+        snake1: [{x:3,y:5},{x:2,y:5},{x:1,y:5}],
+        apple: {x:12, y:12},
+        score1: 0
+      }
+    });
+    
+    lobbyInfo.style.display = 'block';
+    lobbyInfo.innerHTML = `Комната: <b>${roomId}</b><br>Ссылка: <a href="${window.location.origin}?room=${roomId}" target="_blank">${window.location.origin}?room=${roomId}</a>`;
+    
+    overlay.classList.add('hidden');
+    running = true;
     startGame();
   });
 
-  // ==== Управление ====
-  document.addEventListener('keydown', (e) => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-      document.activeElement.blur();
-    }
-
-    if (e.key === ' ' || e.key === 'Spacebar') {
-      e.preventDefault();
-      if (running && !paused) showPause();
-      return;
-    }
-
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (!running) startGame();
-      return;
-    }
-
-    if (!running || paused) return;
-
-    const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
-    const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-
-    let activeSnake = null;
-    let newDir = null;
-
-    if (gameMode === 1 || gameMode === 3) {
-      // В онлайне мы управляем ТОЛЬКО своей змейкой
-      const keySet = (gameMode === 3) ? p1Keys : p1Keys.concat(p2Keys); 
-      if (keySet.includes(e.key)) {
-        activeSnake = snakes[mySnakeIndex];
-        switch (e.key) {
-          case 'ArrowUp': case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-          case 'ArrowDown': case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-          case 'ArrowLeft': case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-          case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
-        }
-      }
-    } else {
-      // Режим 2 игроков локально
-      if (p1Keys.includes(e.key)) {
-        activeSnake = snakes[0];
-        switch (e.key) {
-          case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-          case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-          case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-          case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
-        }
-      } else if (p2Keys.includes(e.key)) {
-        activeSnake = snakes[1];
-        switch (e.key) {
-          case 'ArrowUp': newDir = {x: 0, y: -1}; break;
-          case 'ArrowDown': newDir = {x: 0, y: 1}; break;
-          case 'ArrowLeft': newDir = {x: -1, y: 0}; break;
-          case 'ArrowRight': newDir = {x: 1, y: 0}; break;
-        }
-      }
-    }
-
-    if (activeSnake && newDir) {
-      e.preventDefault();
-      if (!activeSnake.started) {
-        activeSnake.started = true;
-      }
-      if (!(activeSnake.dir.x === -newDir.x && activeSnake.dir.y === -newDir.y)) {
-        activeSnake.nextDir = newDir;
-        
-        // Если мы в онлайне, сообщаем серверу о своем движении
-        if (gameMode === 3 && currentRoomId) {
-           socket.emit('playerMove', {
-             roomId: currentRoomId,
-             snakeIndex: mySnakeIndex,
-             direction: newDir
-           });
-        }
-      }
-    }
+  joinRoomBtn.addEventListener('click', () => {
+    const id = roomInput.value.trim();
+    if (!id) return;
+    roomId = id;
+    isHost = false;
+    gameMode = 3;
+    listenToRoom(roomId);
+    
+    overlay.classList.add('hidden');
+    running = true;
+    requestAnimationFrame(loop);
   });
 
-  window.addEventListener('resize', () => {
-    if (running) {
-      resizeCanvas();
-      draw();
-    } else {
-      drawPreview();
-    }
-  });
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('room')) {
+    gameMode = 3;
+    modeSwitch.querySelector('[data-mode="3"]').click();
+    roomInput.value = urlParams.get('room');
+    joinRoomBtn.click();
+  }
 
-  window.addEventListener('load', () => {
-    setTimeout(() => {
-      drawPreview();
-      showStart();
-    }, 50);
-  });
+  // Инициализация
+  resizeCanvas();
+  draw();
+  if (gameMode > 1) scoreDisplay2.style.display = 'block';
+  else scoreDisplay2.style.display = 'none';
 
 })();
 </script>
