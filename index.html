@@ -1084,13 +1084,12 @@ if (urlParams.get('room')) roomInput.value = urlParams.get('room');
 
 // ==== Управление (Клавиатура) ====
 document.addEventListener('keydown', (e) => {
-    // Универсальная проверка: если фокус на любом поле ввода, не перехватываем управление
-    if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) {
-        // Если нажали Enter в поле ввода, можно снять фокус (опционально)
-        if (e.key === 'Enter' && document.activeElement.id === 'roomInput') {
-             document.activeElement.blur();
+    // Если игрок печатает в поле ID - не мешаем ему
+    if (document.activeElement && document.activeElement.id === 'roomInput') {
+        if (e.key === 'Enter') {
+            document.activeElement.blur();
         }
-        return; 
+        return;
     }
 
     // Обработка паузы (Пробел)
@@ -1137,7 +1136,7 @@ document.addEventListener('keydown', (e) => {
 
     // Если мы нажали кнопку движения
     if (newDir) {
-        e.preventDefault(); // Блокируем прокрутку страницы
+        e.preventDefault();
         if (gameMode === 3) {
             if (isHost) {
                 const s = snakes.find(snake => snake.id === 1);
