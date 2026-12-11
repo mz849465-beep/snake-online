@@ -394,6 +394,7 @@
       <input type="range" id="gridSizeRange" min="10" max="40" step="1" value="20">
     </div>
 
+    <!-- Возвращенная скорость -->
     <div class="setting-group">
       <label>Скорость (мс/шаг): <span id="speedVal">120</span></label>
       <input type="range" id="speedRange" min="40" max="300" step="10" value="120">
@@ -466,7 +467,7 @@
   </div>
 </div>
 <script>
-// ВАШИ КЛЮЧИ FIREBASE
+// Firebase Config
 const firebaseConfig = {
   apiKey: "AIzaSyAXJjRun4hoaJR1qfmsVQQ9M4R-lWBejq0",
   authDomain: "snake-online-game-8d3c6.firebaseapp.com",
@@ -481,7 +482,6 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 (() => {
-  // DOM Элементы
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const wrapper = document.getElementById('canvasWrapper');
@@ -517,7 +517,7 @@ const db = firebase.database();
   const roomInput = document.getElementById('roomInput');
   const lobbyInfo = document.getElementById('lobbyInfo');
 
-  // ==== Настройки ====
+  // Настройки
   let cols = 20, rows = 20;
   let stepDuration = 120;
   let snakeColor = '#ff9800';
@@ -533,19 +533,19 @@ const db = firebase.database();
   const MIN_CELL_SIZE = 16;
   let CELL = MIN_CELL_SIZE;
 
-  // ==== Состояние ====
+  // Состояние
   let snakes = [];
-  let apples = [];           
+  let apples = [];
   let scores = [0, 0];
   let running = false;
   let paused = false;
   let lastTime = 0, accTime = 0, speedMultiplier = 1;
   let bestScores = JSON.parse(localStorage.getItem('snakeBestScores') || '[0, 0]');
   
-  let appleSpawnTimer = 0;   
+  let appleSpawnTimer = 0;
   let appleSpawnInterval = 0;
 
-  // ==== Онлайн ====
+  // Онлайн
   let isHost = false;
   let currentRoomId = null;
   let mySnakeId = 1;
@@ -820,7 +820,6 @@ const db = firebase.database();
 
     if (!paused) {
       if (isHost) {
-        // Таймер спавна яблок (в локальных режимах и у хоста в онлайне)
         if (gameMode > 1) {
           appleSpawnTimer += dt;
           if (appleSpawnTimer >= appleSpawnInterval) {
@@ -831,11 +830,8 @@ const db = firebase.database();
           }
         }
 
-        // Таймеры неуязвимости
         snakes.forEach(s => {
-          if (s.invulnTimer > 0) {
-            s.invulnTimer = Math.max(0, s.invulnTimer - dt);
-          }
+          if (s.invulnTimer > 0) s.invulnTimer = Math.max(0, s.invulnTimer - dt);
         });
 
         const effectiveStep = stepDuration / speedMultiplier;
@@ -848,9 +844,7 @@ const db = firebase.database();
       }
     }
 
-    // Обновляем анимацию яблок
     apples.forEach(a => a.bobTimer += dt * 0.005);
-
     draw();
     requestAnimationFrame(loop);
   }
@@ -872,18 +866,15 @@ const db = firebase.database();
       const head = newHeads[i];
       const isInvuln = snakes[i].invulnTimer > 0;
       
-      // Стены
       if (head.x < 0 || head.x >= cols || head.y < 0 || head.y >= rows) {
         if (!isInvuln) { loserId = snakes[i].id; break; }
         else { head.x = (head.x + cols) % cols; head.y = (head.y + rows) % rows; }
       }
       
-      // Свое тело
       if (snakes[i].body.some(b => b.x === head.x && b.y === head.y)) {
         if (!isInvuln) { loserId = snakes[i].id; break; }
       }
       
-      // Чужое тело
       for (let j = 0; j < snakes.length; j++) {
         if (i === j) continue;
         if (snakes[j].body.some(b => b.x === head.x && b.y === head.y)) {
@@ -893,7 +884,6 @@ const db = firebase.database();
       if (loserId) break;
     }
 
-    // Лобовое столкновение
     if (!loserId && snakes.length >= 2) {
       for (let i = 0; i < snakes.length; i++) {
         for (let j = i + 1; j < snakes.length; j++) {
@@ -908,9 +898,7 @@ const db = firebase.database();
       }
     }
 
-    if (loserId) {
-      return gameOver(loserId);
-    }
+    if (loserId) return gameOver(loserId);
 
     let ateApple = false;
     for (let i = 0; i < snakes.length; i++) {
@@ -964,9 +952,7 @@ const db = firebase.database();
       speedMultiplier = Math.min(3, 1 + Math.max(...scores) * 0.04);
     }
 
-    if (gameMode === 3 && isHost) {
-      syncStateToFirebase();
-    }
+    if (gameMode === 3 && isHost) syncStateToFirebase();
 
     return true;
   }
@@ -980,7 +966,6 @@ const db = firebase.database();
     }
   }
 
-  // ==== Firebase Синхронизация ====
   function syncStateToFirebase() {
     if (!currentRoomId) return;
     const state = {
@@ -995,14 +980,12 @@ const db = firebase.database();
   function listenToRoom(id) {
     db.ref(`rooms/${id}/state`).on('value', (snapshot) => {
       const state = snapshot.val();
-      if (state) {
-        if (state.snakes) {
-          snakes = state.snakes;
-          scores = [state.score1 || 0, state.score2 || 0];
-          apples = state.apples || [];
-          updateScoreUI();
-          draw();
-        }
+      if (state && state.snakes) {
+        snakes = state.snakes;
+        scores = [state.score1 || 0, state.score2 || 0];
+        apples = state.apples || [];
+        updateScoreUI();
+        draw();
       }
     });
 
@@ -1019,7 +1002,6 @@ const db = firebase.database();
     });
   }
 
-  // ==== Меню ====
   function showPause() {
     paused = true;
     ovTitle.textContent = 'Пауза';
@@ -1141,7 +1123,6 @@ const db = firebase.database();
     tempSnakes.forEach(s => { for (let i = s.body.length - 1; i >= 0; i--) drawSnakeSegment(s.body[i], i === 0, s); });
   }
 
-  // ==== Интерфейс (Кнопки) ====
   modeSwitch.querySelectorAll('button').forEach(btn => {
     btn.addEventListener('click', (e) => {
       e.target.blur();
@@ -1180,7 +1161,6 @@ const db = firebase.database();
 
   applyBtn.addEventListener('click', (e) => { e.target.blur(); startGame(); });
 
-  // ==== Онлайн ====
   createRoomBtn.addEventListener('click', () => {
     currentRoomId = Math.floor(1000 + Math.random() * 9000).toString();
     isHost = true;
@@ -1205,10 +1185,19 @@ const db = firebase.database();
     });
   });
 
-  // ==== Управление (Клавиатура) ====
+  // ВАЖНО: здесь мы проверяем, было ли нажатие внутри инпута
   document.addEventListener('keydown', (e) => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
-    if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); if (running && !paused) showPause(); return; }
+    // Если фокус в поле ввода (ID комнаты), не перехватываем нажатия!
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      return; 
+    }
+
+    if (e.key === ' ' || e.key === 'Spacebar') { 
+      e.preventDefault(); 
+      if (running && !paused) showPause(); 
+      return; 
+    }
+    
     if (!running || paused) return;
 
     const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
