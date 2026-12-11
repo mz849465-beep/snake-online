@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Змейка Онлайн</title>
-<!-- Подключаем Firebase -->
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <style>
@@ -12,7 +11,6 @@
     --bg-dark: #121212;
     --panel-bg: #1e1e1e;
     --text-light: #e0e0e0;
-    --text-muted: #888;
     --accent: #66bb6a;
     --accent-hover: #81c784;
     --accent-dark: #2e7d32;
@@ -20,143 +18,62 @@
     --warn: #ffb74d;
     --warn-dark: #e65100;
   }
-
   * { box-sizing: border-box; }
-
   body {
-    margin: 0;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-dark);
-    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-    color: var(--text-light);
-    overflow: hidden;
+    margin: 0; height: 100vh; display: flex; flex-direction: column;
+    background: var(--bg-dark); font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color: var(--text-light); overflow: hidden;
   }
-
-  header {
-    padding: 15px 20px;
-    text-align: center;
-    background: #1a1a1a;
-    border-bottom: 1px solid var(--border);
-    flex-shrink: 0;
-  }
+  header { padding: 15px; text-align: center; background: #1a1a1a; border-bottom: 1px solid var(--border); flex-shrink: 0; }
   header h1 { margin: 0; font-size: 24px; letter-spacing: 2px; color: #fff; }
 
   .main-layout { display: flex; flex: 1; overflow: hidden; min-height: 0; }
-
   .settings-panel {
-    width: 340px;
-    background: var(--panel-bg);
-    border-right: 1px solid var(--border);
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    overflow-y: auto;
-    flex-shrink: 0;
-    transition: opacity 0.3s;
+    width: 340px; background: var(--panel-bg); border-right: 1px solid var(--border);
+    padding: 20px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; flex-shrink: 0;
   }
-  
   .settings-panel.disabled { opacity: 0.4; pointer-events: none; }
+  .settings-panel h3 { margin: 0 0 5px; font-size: 18px; color: var(--accent-hover); text-align: center; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
 
-  .settings-panel h3 {
-    margin: 0 0 5px;
-    font-size: 18px;
-    color: var(--accent-hover);
-    text-align: center;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 10px;
-  }
-
-  .mode-switch {
-    display: flex; gap: 8px; background: #2a2a2a; padding: 6px;
-    border-radius: 8px; border: 1px solid var(--border);
-  }
-  .mode-switch button {
-    flex: 1; padding: 8px; font-size: 13px; font-weight: 600;
-    border: none; border-radius: 6px; cursor: pointer;
-    background: transparent; color: #999; transition: all 0.2s;
-  }
+  .mode-switch { display: flex; gap: 8px; background: #2a2a2a; padding: 6px; border-radius: 8px; border: 1px solid var(--border); }
+  .mode-switch button { flex: 1; padding: 8px; font-size: 13px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; background: transparent; color: #999; }
   .mode-switch button.active { background: var(--accent); color: #fff; }
 
   .preset-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
-  .preset-buttons button {
-    flex: 1; padding: 8px; font-size: 12px; font-weight: 600;
-    border: none; border-radius: 6px; cursor: pointer;
-    background: #2c2c2c; color: #ccc;
-  }
+  .preset-buttons button { flex: 1; padding: 8px; font-size: 12px; font-weight: 600; border: none; border-radius: 6px; cursor: pointer; background: #2c2c2c; color: #ccc; }
 
   .setting-group { display: flex; flex-direction: column; gap: 6px; }
-  .setting-group label {
-    font-size: 14px; color: #bbb; display: flex; justify-content: space-between;
-  }
+  .setting-group label { font-size: 14px; color: #bbb; display: flex; justify-content: space-between; }
   .setting-group label span { color: #ffd54f; font-weight: 700; }
-  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
 
-  .color-row {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; background: #2a2a2a; padding: 8px 12px;
-    border-radius: 8px; border: 1px solid var(--border);
-  }
+  .color-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #2a2a2a; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); }
   .color-row span { font-size: 14px; color: #ddd; flex: 1; }
-  .color-row input[type="color"] {
-    width: 36px; height: 24px; border: none; border-radius: 4px;
-    background: transparent; cursor: pointer; padding: 0;
-  }
+  .color-row input[type="color"] { width: 36px; height: 24px; border: none; border-radius: 4px; background: transparent; cursor: pointer; padding: 0; }
 
-  #onlineControls {
-    display: none; flex-direction: column; gap: 8px;
-    background: #2a2a2a; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
-  }
-  #onlineControls input {
-    padding: 10px; border-radius: 6px; border: 1px solid var(--border);
-    background: #121212; color: #fff; font-size: 14px; text-align: center;
-  }
-  #onlineControls button {
-    padding: 10px; border-radius: 6px; border: none;
-    background: #2196f3; color: white; font-weight: bold; cursor: pointer;
-  }
-  #lobbyInfo {
-    display: none; background: #1a1a1a; padding: 10px;
-    border-radius: 6px; font-size: 13px; color: #ccc; text-align: center; word-break: break-all;
-  }
+  #onlineControls { display: none; flex-direction: column; gap: 8px; background: #2a2a2a; padding: 12px; border-radius: 8px; border: 1px solid var(--border); }
+  #onlineControls input { padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: #121212; color: #fff; text-align: center; }
+  #onlineControls button { padding: 10px; border-radius: 6px; border: none; background: #2196f3; color: white; font-weight: bold; cursor: pointer; }
+  #lobbyInfo { display: none; background: #1a1a1a; padding: 10px; border-radius: 6px; font-size: 13px; color: #ccc; text-align: center; word-break: break-all; }
   #lobbyInfo a { color: #66bb6a; text-decoration: none; font-weight: bold; }
 
-  .panel-btn {
-    padding: 12px; font-size: 16px; font-weight: 700; border: none; border-radius: 8px;
-    cursor: pointer; background: linear-gradient(180deg, var(--accent-hover), var(--accent));
-    color: #fff; box-shadow: 0 4px 0 var(--accent-dark); margin-top: auto;
-  }
+  .panel-btn { padding: 12px; font-size: 16px; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: #fff; box-shadow: 0 4px 0 var(--accent-dark); margin-top: auto; }
 
-  .game-area {
-    flex: 1; position: relative; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle, #2a2a2a 0%, #121212 100%); overflow: hidden;
-  }
+  .game-area { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #2a2a2a 0%, #121212 100%); overflow: hidden; }
   .canvas-wrapper { position: relative; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.8), 0 0 0 2px #000; }
   canvas { display: block; background: #000; border-radius: 8px; }
 
-  .hud {
-    position: absolute; top: 15px; left: 15px; right: 15px;
-    display: flex; justify-content: space-between; font-size: 18px; font-weight: 700;
-    text-shadow: 0 2px 4px rgba(0,0,0,.9); pointer-events: none; z-index: 5;
-  }
+  .hud { position: absolute; top: 15px; left: 15px; right: 15px; display: flex; justify-content: space-between; font-size: 18px; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,.9); pointer-events: none; z-index: 5; }
 
-  .overlay {
-    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: rgba(0,0,0,.85); backdrop-filter: blur(4px); z-index: 10; text-align: center;
-    border-radius: 8px; transition: opacity 0.3s;
-  }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.85); backdrop-filter: blur(4px); z-index: 10; text-align: center; border-radius: 8px; transition: opacity 0.3s; }
   .overlay.hidden { opacity: 0; pointer-events: none; }
   .overlay h2 { font-size: 32px; margin: 0 0 10px; text-shadow: 0 4px 12px rgba(0,0,0,.6); }
   .overlay h2.gameover { color: #ff5252; }
+  .overlay h2.pause { color: var(--warn); }
   .overlay p { margin: 5px 0; font-size: 16px; color: #ddd; }
-  .overlay .btn {
-    margin-top: 20px; padding: 12px 30px; font-size: 16px; font-weight: 700;
-    border: none; border-radius: 8px; cursor: pointer;
-    background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: #fff;
-    box-shadow: 0 4px 0 var(--accent-dark);
-  }
+  .overlay .btn { margin-top: 20px; padding: 12px 30px; font-size: 16px; font-weight: 700; border: none; border-radius: 8px; cursor: pointer; background: linear-gradient(180deg, var(--accent-hover), var(--accent)); color: #fff; box-shadow: 0 4px 0 var(--accent-dark); }
+  .overlay .btn.warn { background: linear-gradient(180deg, #ffcc80, #fb8c00); box-shadow: 0 4px 0 var(--warn-dark); }
+  .overlay .btn.secondary { background: linear-gradient(180deg, #90a4ae, #546e7a); box-shadow: 0 4px 0 #37474f; }
 </style>
 </head>
 <body>
@@ -217,7 +134,7 @@
   <div class="game-area">
     <div class="canvas-wrapper" id="canvasWrapper">
       <div class="hud">
-        <span id="scoreDisplay1" style="color:#ffd54f">Счёт: 0</span>
+        <span id="scoreDisplay1" style="color:#ffd54f">Счёт 1: 0</span>
         <span id="scoreDisplay2" style="color:#aed581"></span>
       </div>
       <canvas id="game"></canvas>
@@ -247,11 +164,11 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 (() => {
+  // DOM Элементы
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const wrapper = document.getElementById('canvasWrapper');
   const settingsPanel = document.getElementById('settingsPanel');
-  
   const overlay = document.getElementById('overlay');
   const ovTitle = document.getElementById('ovTitle');
   const ovText = document.getElementById('ovText');
@@ -259,7 +176,6 @@ const db = firebase.database();
 
   const scoreDisplay1 = document.getElementById('scoreDisplay1');
   const scoreDisplay2 = document.getElementById('scoreDisplay2');
-
   const modeSwitch = document.getElementById('modeSwitch');
   const onlineControls = document.getElementById('onlineControls');
   const snake2ColorRow = document.getElementById('snake2ColorRow');
@@ -283,41 +199,19 @@ const db = firebase.database();
   let gameMode = 1;
   const TICK_RATE = 120;
 
-  // Состояние
+  // Состояние игры
   let running = false;
+  let paused = false;
   let isHost = false;
   let roomId = null;
-  let mySnakeId = 0; // 0 - хост, 1 - гость
+  let mySnakeId = 0; 
   
-  // Данные змеек и яблок
-  let snakes = []; // Массив змеек: [{id, body, dir, nextDir, color, score, invuln}]
+  let snakes = []; 
   let apples = [];
-  
   let lastTime = 0, accTime = 0;
-  let pendingInput = null;
+  let speedMultiplier = 1;
 
-  // ==== Адаптивный размер ====
-  function resizeCanvas() {
-    const padding = 80;
-    const availableW = Math.max(200, window.innerWidth - 340 - padding);
-    const availableH = Math.max(200, window.innerHeight - 80 - padding);
-    const maxCellW = Math.floor(availableW / COLS);
-    const maxCellH = Math.floor(availableH / ROWS);
-    CELL = Math.max(10, Math.min(maxCellW, maxCellH));
-    
-    wrapper.style.width = (CELL * COLS) + 'px';
-    wrapper.style.height = (CELL * ROWS) + 'px';
-    canvas.width = CELL * COLS;
-    canvas.height = CELL * ROWS;
-    overlay.style.width = '100%';
-    overlay.style.height = '100%';
-  }
-
-  window.addEventListener('resize', () => { 
-    if(!running) { resizeCanvas(); draw(); } 
-    else resizeCanvas();
-  });
-
+  // ==== Утилиты ====
   function shade(hex, percent) {
     const num = parseInt(hex.slice(1), 16);
     let r = (num >> 16) & 0xff, g = (num >> 8) & 0xff, b = num & 0xff;
@@ -327,9 +221,21 @@ const db = firebase.database();
     return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
 
-  // ==== Визуал (Красивые змейки и яблоки) ====
+  function resizeCanvas() {
+    const padding = 80;
+    const availableW = Math.max(200, window.innerWidth - 340 - padding);
+    const availableH = Math.max(200, window.innerHeight - 80 - padding);
+    CELL = Math.max(10, Math.min(Math.floor(availableW / COLS), Math.floor(availableH / ROWS)));
+    wrapper.style.width = (CELL * COLS) + 'px';
+    wrapper.style.height = (CELL * ROWS) + 'px';
+    canvas.width = CELL * COLS;
+    canvas.height = CELL * ROWS;
+    overlay.style.width = '100%';
+    overlay.style.height = '100%';
+  }
+
+  // ==== Отрисовка ====
   function draw() {
-    // Сетка
     const c1 = colorGrid.value;
     const c2 = shade(c1, -15);
     for (let y = 0; y < ROWS; y++) {
@@ -339,20 +245,14 @@ const db = firebase.database();
       }
     }
 
-    // Виньетка
-    const grad = ctx.createRadialGradient(
-      canvas.width/2, canvas.height/2, canvas.width*0.25,
-      canvas.width/2, canvas.height/2, canvas.width*0.75
-    );
+    const grad = ctx.createRadialGradient(canvas.width/2, canvas.height/2, canvas.width*0.25, canvas.width/2, canvas.height/2, canvas.width*0.75);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(0,0,0,0.3)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Яблоки
     apples.forEach(a => drawApple(a.x, a.y, a.golden));
 
-    // Змейки
     snakes.forEach(snakeObj => {
       if (snakeObj.invulnTimer > 0) {
         ctx.shadowBlur = 15;
@@ -371,43 +271,27 @@ const db = firebase.database();
     const r  = CELL * 0.34;
     const color = isGolden ? '#ffeb3b' : colorApple.value;
 
-    if (isGolden) {
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = '#ffeb3b';
-    }
+    if (isGolden) { ctx.shadowBlur = 15; ctx.shadowColor = '#ffeb3b'; }
 
     ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + r*0.95, r*0.9, r*0.35, 0, 0, Math.PI*2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx, cy + r*0.95, r*0.9, r*0.35, 0, 0, Math.PI*2); ctx.fill();
 
     const g = ctx.createRadialGradient(cx - r*0.3, cy - r*0.35, r*0.15, cx, cy, r);
     g.addColorStop(0, shade(color, 25));
     g.addColorStop(0.6, color);
     g.addColorStop(1, shade(color, -25));
     ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI*2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
     ctx.shadowBlur = 0;
 
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
-    ctx.beginPath();
-    ctx.ellipse(cx - r*0.35, cy - r*0.4, r*0.22, r*0.13, -0.6, 0, Math.PI*2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx - r*0.35, cy - r*0.4, r*0.22, r*0.13, -0.6, 0, Math.PI*2); ctx.fill();
 
-    ctx.strokeStyle = '#5d4037';
-    ctx.lineWidth = Math.max(1.5, CELL*0.06);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r*0.85);
-    ctx.quadraticCurveTo(cx + r*0.15, cy - r*1.15, cx + r*0.05, cy - r*1.35);
-    ctx.stroke();
+    ctx.strokeStyle = '#5d4037'; ctx.lineWidth = Math.max(1.5, CELL*0.06); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, cy - r*0.85); ctx.quadraticCurveTo(cx + r*0.15, cy - r*1.15, cx + r*0.05, cy - r*1.35); ctx.stroke();
 
     ctx.fillStyle = '#43a047';
-    ctx.beginPath();
-    ctx.ellipse(cx + r*0.35, cy - r*1.05, r*0.32, r*0.16, -0.5, 0, Math.PI*2);
-    ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + r*0.35, cy - r*1.05, r*0.32, r*0.16, -0.5, 0, Math.PI*2); ctx.fill();
   }
 
   function drawSnakeSegment(seg, isHead, snakeObj, dir) {
@@ -418,32 +302,19 @@ const db = firebase.database();
     const radius = isHead ? CELL*0.32 : CELL*0.28;
 
     ctx.fillStyle = 'rgba(0,0,0,0.2)';
-    ctx.beginPath();
-    ctx.roundRect(x + pad + 1, y + pad + 2, size, size, radius);
-    ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + pad + 1, y + pad + 2, size, size, radius); ctx.fill();
 
     if (isHead) {
-      const g = ctx.createRadialGradient(
-        x + CELL*0.4, y + CELL*0.4, CELL*0.1,
-        x + CELL*0.5, y + CELL*0.5, CELL*0.55
-      );
+      const g = ctx.createRadialGradient(x + CELL*0.4, y + CELL*0.4, CELL*0.1, x + CELL*0.5, y + CELL*0.5, CELL*0.55);
       g.addColorStop(0, shade(snakeObj.color, -10));
       g.addColorStop(1, shade(snakeObj.color, -20));
       ctx.fillStyle = g;
-    } else {
-      ctx.fillStyle = snakeObj.color;
-    }
-    ctx.beginPath();
-    ctx.roundRect(x + pad, y + pad, size, size, radius);
-    ctx.fill();
+    } else { ctx.fillStyle = snakeObj.color; }
+    ctx.beginPath(); ctx.roundRect(x + pad, y + pad, size, size, radius); ctx.fill();
 
     if (isHead) {
-      // Глаза
-      const cx = x + CELL/2;
-      const cy = y + CELL/2;
-      const er = CELL * 0.11;
+      const cx = x + CELL/2, cy = y + CELL/2, er = CELL * 0.11;
       let ex1 = cx, ey1 = cy, ex2 = cx, ey2 = cy;
-      
       if (dir.x === 1) { ex1 = cx + er*1.2; ey1 = cy - er*1.6; ex2 = cx + er*1.2; ey2 = cy + er*1.6; }
       else if (dir.x === -1) { ex1 = cx - er*1.2; ey1 = cy - er*1.6; ex2 = cx - er*1.2; ey2 = cy + er*1.6; }
       else if (dir.y === -1) { ex1 = cx - er*1.6; ey1 = cy - er*1.2; ex2 = cx + er*1.6; ey2 = cy - er*1.2; }
@@ -452,34 +323,32 @@ const db = firebase.database();
       ctx.fillStyle = '#fff';
       ctx.beginPath(); ctx.arc(ex1, ey1, er*1.3, 0, Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(ex2, ey2, er*1.3, 0, Math.PI*2); ctx.fill();
-
       ctx.fillStyle = '#3e2723';
       ctx.beginPath(); ctx.arc(ex1 + dir.x*er*0.4, ey1 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
       ctx.beginPath(); ctx.arc(ex2 + dir.x*er*0.4, ey2 + dir.y*er*0.4, er*0.65, 0, Math.PI*2); ctx.fill();
     }
   }
 
-  function spawnAppleLocal(appleList) {
-    let valid = false;
-    let attempts = 0;
+  // ==== Игровая логика ====
+  function spawnAppleLocal() {
+    let valid = false, attempts = 0;
     while (!valid && attempts < 100) {
       attempts++;
       const nx = Math.floor(Math.random() * COLS);
       const ny = Math.floor(Math.random() * ROWS);
-      valid = !snakes.some(s => s.body.some(b => b.x === nx && b.y === ny)) &&
-              !appleList.some(a => a.x === nx && a.y === ny);
+      valid = !snakes.some(s => s.body.some(b => b.x === nx && b.y === ny)) && !apples.some(a => a.x === nx && a.y === ny);
       if (valid) return { x: nx, y: ny, golden: Math.random() < 0.1 };
     }
     return { x: 0, y: 0, golden: false };
   }
 
-  // ==== Логика (выполняется у хоста) ====
   function tick() {
     if (!isHost) return;
 
     // 1. Двигаем змеек
     let ateApple = false;
-    snakes.forEach(s => {
+    for (let i = snakes.length - 1; i >= 0; i--) {
+      const s = snakes[i];
       s.dir = s.nextDir;
       const head = { x: s.body[0].x + s.dir.x, y: s.body[0].y + s.dir.y };
       
@@ -489,18 +358,18 @@ const db = firebase.database();
           head.x = (head.x + COLS) % COLS;
           head.y = (head.y + ROWS) % ROWS;
         } else {
-          endGame(s.id); return;
+          return endGame(s.id);
         }
       }
 
       s.body.unshift(head);
       
-      // Столкновения (с собой и другими)
+      // Столкновения
       const hitSelf = s.body.slice(1).some(b => b.x === head.x && b.y === head.y);
       const hitOther = snakes.some(other => other.id !== s.id && other.body.some(b => b.x === head.x && b.y === head.y));
       
       if ((hitSelf || hitOther) && s.invulnTimer <= 0) {
-        endGame(s.id); return;
+        return endGame(s.id);
       }
 
       // Еда
@@ -509,44 +378,34 @@ const db = firebase.database();
         const a = apples[aIdx];
         s.score += a.golden ? 2 : 1;
         if (a.golden) {
-          s.invulnTimer = 5000;
-          s.body.push({...s.body[s.body.length-1]});
+          s.invulnTimer = 5000; // 5 сек
+          s.body.push({...s.body[s.body.length-1]}); // Удлиняем на 2
         }
         apples.splice(aIdx, 1);
-        apples.push(spawnAppleLocal(apples));
+        apples.push(spawnAppleLocal());
         ateApple = true;
       } else {
         s.body.pop();
       }
+    }
+
+    // 2. Обновляем таймеры
+    snakes.forEach(s => {
+      if (s.invulnTimer > 0) s.invulnTimer = Math.max(0, s.invulnTimer - TICK_RATE);
     });
 
     if (ateApple) updateUI();
-    
-    // Синхронизация с Firebase
-    db.ref(`rooms/${roomId}/state`).set({
-      snakes: snakes.map(s => ({ id: s.id, body: s.body, dir: s.dir, color: s.color, score: s.score, invulnTimer: s.invulnTimer })),
-      apples: apples
-    });
+
+    // 3. Синхронизация Firebase (если онлайн)
+    if (gameMode === 3 && isHost) {
+      const stateToSend = {
+        snakes: snakes.map(s => ({ id: s.id, body: s.body, dir: s.dir, color: s.color, score: s.score, invulnTimer: s.invulnTimer })),
+        apples: apples
+      };
+      db.ref(`rooms/${roomId}/state`).set(stateToSend);
+    }
 
     draw();
-  }
-
-  function loop(time) {
-    if (!running) return;
-    if (lastTime === 0) lastTime = time;
-    const dt = time - lastTime;
-    lastTime = time;
-
-    if (isHost) {
-      accTime += dt;
-      if (accTime >= TICK_RATE) {
-        accTime -= TICK_RATE;
-        tick();
-      }
-    } else {
-      draw(); // Клиент просто рисует то, что пришло
-    }
-    requestAnimationFrame(loop);
   }
 
   function updateUI() {
@@ -555,103 +414,21 @@ const db = firebase.database();
     scoreDisplay1.textContent = 'Счёт 1: ' + (s0 ? s0.score : 0);
     scoreDisplay2.textContent = s1 ? 'Счёт 2: ' + s1.score : '';
   }
-
-  // ==== Firebase (Гость) ====
-  function listenToRoom(id) {
-    db.ref(`rooms/${id}/state`).on('value', (snapshot) => {
-      const state = snapshot.val();
-      if (state && state.snakes) {
-        snakes = state.snakes;
-        apples = state.apples || [];
-        updateUI();
-        draw();
-      }
-    });
-  }
-
-  // ==== Старт / Конец ====
-  function startGame() {
-    COLS = Number(gridSizeRange.value);
-    ROWS = COLS;
-    resizeCanvas();
-    settingsPanel.classList.add('disabled');
-    overlay.classList.add('hidden');
-    running = true;
-    lastTime = 0;
-    accTime = 0;
-
-    if (gameMode === 1 || gameMode === 2) {
-      isHost = true;
-      snakes = [{ id: 0, body: [{x:3,y:5},{x:2,y:5},{x:1,y:5}], dir:{x:1,y:0}, nextDir:{x:1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 }];
-      if (gameMode === 2) {
-        snakes.push({ id: 1, body: [{x:COLS-4,y:15},{x:COLS-3,y:15},{x:COLS-2,y:15}], dir:{x:-1,y:0}, nextDir:{x:-1,y:0}, color: colorSnake2.value, score:0, invulnTimer:0 });
-      }
-      apples = [spawnAppleLocal([])];
-      updateUI();
-      draw();
-      requestAnimationFrame(loop);
-    }
-  }
-
-  function endGame(loserId) {
-    running = false;
-    db.ref(`rooms/${roomId}/state`).update({ gameOver: true, loserId: loserId });
-    overlay.classList.remove('hidden');
-    settingsPanel.classList.remove('disabled');
-    ovTitle.textContent = 'Игра окончена';
-    ovText.textContent = loserId === mySnakeId ? 'Вы проиграли!' : 'Соперник проиграл!';
-    ovButtons.innerHTML = `<button class="btn" onclick="location.reload()">Играть снова</button>`;
-  }
-
-  // ==== Кнопки Firebase ====
-  createRoomBtn.addEventListener('click', () => {
-    roomId = Math.floor(1000 + Math.random() * 9000).toString(); // 4-значный ID
-    isHost = true;
-    mySnakeId = 0;
-    
-    // Инициализация комнаты
-    snakes = [{ id: 0, body: [{x:3,y:5},{x:2,y:5},{x:1,y:5}], dir:{x:1,y:0}, nextDir:{x:1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 }];
-    apples = [spawnAppleLocal([])];
-    
-    db.ref(`rooms/${roomId}`).set({
-      state: { snakes: snakes, apples: apples }
-    });
-
-    lobbyInfo.style.display = 'block';
-    lobbyInfo.innerHTML = `ID комнаты: <b>${roomId}</b><br><small>Введите этот ID у друга</small>`;
-    
-    startGame(); 
-  });
-
-  joinRoomBtn.addEventListener('click', () => {
-    const id = roomInput.value.trim();
-    if (!id) return;
-    
-    db.ref(`rooms/${id}/state/snakes`).once('value').then(snap => {
-      const currentSnakes = snap.val() || [];
-      
-      // Создаем свою змейку (гость)
-      mySnakeId = 1;
-      const newSnake = { id: 1, body: [{x:COLS-4,y:15},{x:COLS-3,y:15},{x:COLS-2,y:15}], dir:{x:-1,y:0}, nextDir:{x:-1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 };
-      
-      // Добавляем в Firebase
-      db.ref(`rooms/${id}/state/snakes/${mySnakeId}`).set(newSnake);
-      
-      roomId = id;
-      isHost = false;
-      gameMode = 3;
-      listenToRoom(roomId);
-      
-      startGame();
-    });
-  });
-
-  // ==== Управление ====
+    // ==== Управление (Клавиатура) ====
   document.addEventListener('keydown', (e) => {
     if (!running) return;
-    
+
+    // Пауза (Пробел) - работает только в локальных режимах
+    if (e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      if (gameMode !== 3) togglePause();
+      return;
+    }
+
+    if (paused) return;
+
     let newDir = null;
-    let targetId = gameMode === 2 ? 0 : mySnakeId; // В локальном режиме 1 игрок управляет первым
+    let targetId = 0;
 
     if (gameMode === 1) {
       if (['ArrowUp','w','W','ц','Ц'].includes(e.key)) newDir = {x:0,y:-1};
@@ -668,6 +445,7 @@ const db = firebase.database();
       if (['ArrowLeft'].includes(e.key)) { newDir = {x:-1,y:0}; targetId = 1; }
       if (['ArrowRight'].includes(e.key)) { newDir = {x:1,y:0}; targetId = 1; }
     } else if (gameMode === 3) {
+      targetId = mySnakeId;
       if (['ArrowUp','w','W','ц','Ц'].includes(e.key)) newDir = {x:0,y:-1};
       if (['ArrowDown','s','S','ы','Ы'].includes(e.key)) newDir = {x:0,y:1};
       if (['ArrowLeft','a','A','ф','Ф'].includes(e.key)) newDir = {x:-1,y:0};
@@ -677,21 +455,66 @@ const db = firebase.database();
     if (newDir) {
       e.preventDefault();
       
+      // Локальное обновление (для отзывчивости)
       const snake = snakes.find(s => s.id === targetId);
       if (snake && !(snake.dir.x === -newDir.x && snake.dir.y === -newDir.y)) {
         snake.nextDir = newDir;
       }
 
-      // Если мы гость, отправляем нажатие хосту
+      // Если мы гость, отправляем команду в Firebase для хоста
       if (gameMode === 3 && !isHost && roomId) {
         db.ref(`rooms/${roomId}/input`).set(newDir);
       }
     }
   });
 
+  // ==== Пауза ====
+  function togglePause() {
+    paused = !paused;
+    if (paused) {
+      ovTitle.textContent = 'Пауза';
+      ovTitle.className = 'pause';
+      ovText.textContent = 'Игра приостановлена';
+      ovButtons.innerHTML = `
+        <button class="btn" onclick="document.dispatchEvent(new KeyboardEvent('keydown', {key:' '}))">Продолжить</button>
+        <button class="btn warn" onclick="location.reload()">Начать заново</button>
+      `;
+      overlay.classList.remove('hidden');
+    } else {
+      overlay.classList.add('hidden');
+      lastTime = 0; // Сброс таймера
+      requestAnimationFrame(loop);
+    }
+  }
+
+  // ==== Firebase (Гость) ====
+  function listenToRoom(id) {
+    db.ref(`rooms/${id}/state`).on('value', (snapshot) => {
+      const state = snapshot.val();
+      if (state && state.snakes) {
+        snakes = state.snakes;
+        apples = state.apples || [];
+        updateUI();
+        draw();
+      }
+    });
+
+    // Слушаем Game Over
+    db.ref(`rooms/${id}/state/gameOver`).on('value', (snapshot) => {
+      if (snapshot.val() === true && running) {
+        running = false;
+        overlay.classList.remove('hidden');
+        ovTitle.textContent = 'Игра окончена';
+        ovTitle.className = 'gameover';
+        ovText.textContent = 'Кто-то врезался!';
+        ovButtons.innerHTML = `<button class="btn" onclick="location.reload()">Играть снова</button>`;
+      }
+    });
+  }
+
   // Хост слушает команды гостя
   setInterval(() => {
-    if (isHost && roomId) {
+    if (isHost && roomId && running && !paused) {
       db.ref(`rooms/${roomId}/input`).once('value').then(snap => {
         const input = snap.val();
         if (input) {
@@ -703,7 +526,63 @@ const db = firebase.database();
         }
       });
     }
-  }, 100);
+  }, 50);
+
+  // ==== Старт / Конец ====
+  function startGame() {
+    COLS = Number(gridSizeRange.value);
+    ROWS = COLS;
+    resizeCanvas();
+    settingsPanel.classList.add('disabled');
+    overlay.classList.add('hidden');
+    running = true;
+    paused = false;
+    lastTime = 0;
+    accTime = 0;
+
+    if (gameMode === 1 || gameMode === 2) {
+      isHost = true;
+      snakes = [{ id: 0, body: [{x:3,y:5},{x:2,y:5},{x:1,y:5}], dir:{x:1,y:0}, nextDir:{x:1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 }];
+      if (gameMode === 2) {
+        snakes.push({ id: 1, body: [{x:COLS-4,y:15},{x:COLS-3,y:15},{x:COLS-2,y:15}], dir:{x:-1,y:0}, nextDir:{x:-1,y:0}, color: colorSnake2.value, score:0, invulnTimer:0 });
+      }
+      apples = [spawnAppleLocal()];
+      updateUI();
+      draw();
+      requestAnimationFrame(loop);
+    }
+  }
+
+  function endGame(loserId) {
+    running = false;
+    if (gameMode === 3 && isHost) {
+      db.ref(`rooms/${roomId}/state`).update({ gameOver: true, loserId: loserId });
+    }
+    
+    overlay.classList.remove('hidden');
+    settingsPanel.classList.remove('disabled');
+    ovTitle.textContent = 'Игра окончена';
+    ovTitle.className = 'gameover';
+    ovText.textContent = loserId === mySnakeId ? 'Вы проиграли!' : 'Соперник проиграл!';
+    ovButtons.innerHTML = `<button class="btn" onclick="location.reload()">Играть снова</button>`;
+  }
+
+  function loop(time) {
+    if (!running) return;
+    if (paused) return;
+    if (lastTime === 0) lastTime = time;
+    const dt = time - lastTime;
+    lastTime = time;
+
+    if (isHost) {
+      accTime += dt;
+      if (accTime >= TICK_RATE) {
+        accTime -= TICK_RATE;
+        tick();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
 
   // ==== Интерфейс ====
   modeSwitch.querySelectorAll('button').forEach(btn => {
@@ -714,7 +593,7 @@ const db = firebase.database();
       snake2ColorRow.style.display = gameMode === 2 ? 'flex' : 'none';
       onlineControls.style.display = gameMode === 3 ? 'flex' : 'none';
       scoreDisplay2.style.display = gameMode > 1 ? 'block' : 'none';
-      draw();
+      if (!running) { resizeCanvas(); draw(); }
     });
   });
 
@@ -742,9 +621,71 @@ const db = firebase.database();
   });
 
   applyBtn.addEventListener('click', () => {
-    if (gameMode === 3) alert('Используйте кнопки "Создать игру" или "Присоединиться"');
-    else startGame();
+    if (gameMode === 3) {
+      alert('Используйте кнопки "Создать игру" или "Присоединиться"');
+    } else {
+      startGame();
+    }
   });
+
+  // ==== Firebase Кнопки ====
+  createRoomBtn.addEventListener('click', () => {
+    roomId = Math.floor(1000 + Math.random() * 9000).toString(); // 4-значный ID
+    isHost = true;
+    mySnakeId = 0;
+    
+    // Инициализация комнаты
+    snakes = [{ id: 0, body: [{x:3,y:5},{x:2,y:5},{x:1,y:5}], dir:{x:1,y:0}, nextDir:{x:1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 }];
+    apples = [spawnAppleLocal()];
+    
+    db.ref(`rooms/${roomId}`).set({
+      state: { snakes: snakes, apples: apples, gameOver: false }
+    });
+
+    lobbyInfo.style.display = 'block';
+    lobbyInfo.innerHTML = `ID комнаты: <b>${roomId}</b><br><small style="color:#888">Ссылка для друга:<br>${window.location.origin}?room=${roomId}</small><br><small style="color:#888">Введите этот ID у друга</small>`;
+    
+    startGame(); 
+  });
+
+  joinRoomBtn.addEventListener('click', () => {
+    const id = roomInput.value.trim();
+    if (!id) return;
+    
+    // Проверяем, есть ли комната
+    db.ref(`rooms/${id}/state/snakes`).once('value').then(snap => {
+      const currentSnakes = snap.val() || [];
+      if (currentSnakes.length >= 2) {
+        return alert('Комната заполнена или игра уже идет!');
+      }
+      
+      mySnakeId = 1;
+      const newSnake = { id: 1, body: [{x:COLS-4,y:15},{x:COLS-3,y:15},{x:COLS-2,y:15}], dir:{x:-1,y:0}, nextDir:{x:-1,y:0}, color: colorSnake.value, score:0, invulnTimer:0 };
+      
+      db.ref(`rooms/${id}/state/snakes/${mySnakeId}`).set(newSnake);
+      
+      roomId = id;
+      isHost = false;
+      gameMode = 3;
+      
+      listenToRoom(roomId);
+      
+      // Запускаем клиентский цикл отрисовки
+      settingsPanel.classList.add('disabled');
+      overlay.classList.add('hidden');
+      running = true;
+      paused = false;
+      lastTime = 0;
+      
+      requestAnimationFrame(loop);
+    });
+  });
+
+  // Если в URL есть ?room=ID, автоматически заполняем поле
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('room')) {
+    roomInput.value = urlParams.get('room');
+  }
 
   // Инициализация
   resizeCanvas();
