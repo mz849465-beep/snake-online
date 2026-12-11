@@ -749,7 +749,7 @@ if (lastTime === 0) lastTime = time;
 const dt = time - lastTime;
 lastTime = time;
 if (!paused) {
-if (isHost) {
+if (isHost || gameMode !== 3) {
 if (gameMode > 1) {
 appleSpawnTimer += dt;
 if (appleSpawnTimer >= appleSpawnInterval) {
@@ -958,8 +958,15 @@ ovButtons.innerHTML = `<button class="btn" id="overlayStartBtn">Играть с�
 overlay.classList.remove('hidden');
 document.getElementById('overlayStartBtn').addEventListener('click', (e) => {
 e.target.blur();
-if (gameMode === 3) location.reload();
-else startGame();
+if (gameMode === 3) {
+// Вместо location.reload() — мягкий сброс
+running = false;
+paused = false;
+settingsPanel.classList.remove('disabled');
+showStart();
+} else {
+startGame();
+}
 });
 return false;
 }
@@ -982,6 +989,8 @@ reset();
 syncStateToFirebase();
 }
 } else {
+// Для режимов 1 и 2 устанавливаем isHost = true, чтобы игровая логика работала
+isHost = true;
 reset();
 }
 running = true;
@@ -1076,92 +1085,87 @@ startGame();
 });
 });
 
-window.addEventListener('resize', () => { if (running) { resizeCanvas(); draw(); } else { drawPreview(); } });
-window.addEventListener('load', () => { setTimeout(() => { drawPreview(); showStart(); }, 50); });
-
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get('room')) roomInput.value = urlParams.get('room');
 
 // ==== Управление (Клавиатура) ====
 document.addEventListener('keydown', (e) => {
-    // Если игрок печатает в поле ID - не мешаем ему
-    if (document.activeElement && document.activeElement.id === 'roomInput') {
-        if (e.key === 'Enter') {
-            document.activeElement.blur();
-        }
-        return;
-    }
-
-    // Обработка паузы (Пробел)
-    if (e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault();
-        if (running && !paused) showPause();
-        return;
-    }
-
-    // Если игра не запущена или на паузе, стрелки не двигают змейку
-    if (!running || paused) return;
-
-    const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
-    const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
-    let newDir = null;
-
-    // Логика управления для 1-го и 3-го режимов
-    if (gameMode === 1 || gameMode === 3) {
-        if (p1Keys.concat(p2Keys).includes(e.key)) {
-            switch (e.key) {
-                case 'ArrowUp': case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-                case 'ArrowDown': case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-                case 'ArrowLeft': case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-                case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
-            }
-        }
-    } else { // Логика для 2-х игроков
-        if (p1Keys.includes(e.key)) {
-            switch (e.key) {
-                case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-                case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-                case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-                case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
-            }
-        } else if (p2Keys.includes(e.key)) {
-            switch (e.key) {
-                case 'ArrowUp': newDir = {x: 0, y: -1}; break;
-                case 'ArrowDown': newDir = {x: 0, y: 1}; break;
-                case 'ArrowLeft': newDir = {x: -1, y: 0}; break;
-                case 'ArrowRight': newDir = {x: 1, y: 0}; break;
-            }
-        }
-    }
-
-    // Если мы нажали кнопку движения
-    if (newDir) {
-        e.preventDefault();
-        if (gameMode === 3) {
-            if (isHost) {
-                const s = snakes.find(snake => snake.id === 1);
-                if (s && !(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
-            } else {
-                db.ref(`rooms/${currentRoomId}/input`).set(newDir);
-                const s = snakes.find(snake => snake.id === 2);
-                if (s && !(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
-            }
-        } else {
-            if (gameMode === 1) {
-                const s = snakes[0];
-                if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
-            } else {
-                if (p1Keys.includes(e.key)) {
-                    const s = snakes[0];
-                    if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
-                } else {
-                    const s = snakes[1];
-                    if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
-                }
-            }
-        }
-    }
+// Если игрок печатает в поле ID - не мешаем ему
+if (document.activeElement && document.activeElement.id === 'roomInput') {
+if (e.key === 'Enter') {
+document.activeElement.blur();
+}
+return;
+}
+// Обработка паузы (Пробел)
+if (e.key === ' ' || e.key === 'Spacebar') {
+e.preventDefault();
+if (running && !paused) showPause();
+return;
+}
+// Если игра не запущена или на паузе, стрелки не двигают змейку
+if (!running || paused) return;
+const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
+const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+let newDir = null;
+// Логика управления для 1-го и 3-го режимов
+if (gameMode === 1 || gameMode === 3) {
+if (p1Keys.concat(p2Keys).includes(e.key)) {
+switch (e.key) {
+case 'ArrowUp': case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
+case 'ArrowDown': case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
+case 'ArrowLeft': case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
+case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+}
+}
+} else { // Логика для 2-х игроков
+if (p1Keys.includes(e.key)) {
+switch (e.key) {
+case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
+case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
+case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
+case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+}
+} else if (p2Keys.includes(e.key)) {
+switch (e.key) {
+case 'ArrowUp': newDir = {x: 0, y: -1}; break;
+case 'ArrowDown': newDir = {x: 0, y: 1}; break;
+case 'ArrowLeft': newDir = {x: -1, y: 0}; break;
+case 'ArrowRight': newDir = {x: 1, y: 0}; break;
+}
+}
+}
+// Если мы нажали кнопку движения
+if (newDir) {
+e.preventDefault(); // Блокируем прокрутку страницы
+if (gameMode === 3) {
+if (isHost) {
+const s = snakes.find(snake => snake.id === 1);
+if (s && !(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
+} else {
+db.ref(`rooms/${currentRoomId}/input`).set(newDir);
+const s = snakes.find(snake => snake.id === 2);
+if (s && !(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
+}
+} else {
+if (gameMode === 1) {
+const s = snakes[0];
+if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
+} else {
+if (p1Keys.includes(e.key)) {
+const s = snakes[0];
+if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
+} else {
+const s = snakes[1];
+if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
+}
+}
+}
+}
 });
+
+window.addEventListener('resize', () => { if (running) { resizeCanvas(); draw(); } else { drawPreview(); } });
+window.addEventListener('load', () => { setTimeout(() => { drawPreview(); showStart(); }, 50); });
 
 })();
 </script>
