@@ -1193,61 +1193,60 @@ const db = firebase.database();
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('room')) roomInput.value = urlParams.get('room');
     // ==== Управление (Клавиатура) ====
+   // ==== Управление (Клавиатура) ====
+  // ==== Управление (Клавиатура) ====
   document.addEventListener('keydown', (e) => {
-    // Если игрок печатает в поле ID - не мешаем ему
+    // Если фокус в поле ввода - мы НИЧЕГО не делаем и разрешаем браузеру ввести текст
     if (document.activeElement && document.activeElement.id === 'roomInput') {
       if (e.key === 'Enter') {
-        document.activeElement.blur(); // По Enter снимаем фокус
+        document.activeElement.blur();
       }
-      return; 
+      return; // Выходим из функции, не трогая фокус
     }
 
-    // Обработка паузы (Пробел)
     if (e.key === ' ' || e.key === 'Spacebar') { 
       e.preventDefault(); 
       if (running && !paused) showPause(); 
       return; 
     }
     
-    // Если игра не запущена или на паузе, стрелки не двигают змейку
     if (!running || paused) return;
 
     const p1Keys = ['w', 'W', 'a', 'A', 's', 'S', 'd', 'D', 'ц', 'Ц', 'ф', 'Ф', 'ы', 'Ы', 'в', 'В'];
     const p2Keys = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
     let newDir = null;
-    
-    // Логика управления для 1-го и 3-го режимов
+    let key = e.key.toLowerCase();
+
     if (gameMode === 1 || gameMode === 3) {
-      if (p1Keys.concat(p2Keys).includes(e.key)) {
-        switch (e.key) {
-          case 'ArrowUp': case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-          case 'ArrowDown': case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-          case 'ArrowLeft': case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-          case 'ArrowRight': case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+      if (p1Keys.includes(key) || p2Keys.includes(key)) {
+        switch (key) {
+          case 'arrowup': case 'w': case 'ц': newDir = {x: 0, y: -1}; break;
+          case 'arrowdown': case 's': case 'ы': newDir = {x: 0, y: 1}; break;
+          case 'arrowleft': case 'a': case 'ф': newDir = {x: -1, y: 0}; break;
+          case 'arrowright': case 'd': case 'в': newDir = {x: 1, y: 0}; break;
         }
       }
-    } else { // Логика для 2-х игроков
-      if (p1Keys.includes(e.key)) {
-        switch (e.key) {
-          case 'w': case 'W': case 'ц': case 'Ц': newDir = {x: 0, y: -1}; break;
-          case 's': case 'S': case 'ы': case 'Ы': newDir = {x: 0, y: 1}; break;
-          case 'a': case 'A': case 'ф': case 'Ф': newDir = {x: -1, y: 0}; break;
-          case 'd': case 'D': case 'в': case 'В': newDir = {x: 1, y: 0}; break;
+    } else {
+      if (p1Keys.includes(key)) {
+        switch (key) {
+          case 'w': case 'ц': newDir = {x: 0, y: -1}; break;
+          case 's': case 'ы': newDir = {x: 0, y: 1}; break;
+          case 'a': case 'ф': newDir = {x: -1, y: 0}; break;
+          case 'd': case 'в': newDir = {x: 1, y: 0}; break;
         }
-      } else if (p2Keys.includes(e.key)) {
-        switch (e.key) {
-          case 'ArrowUp': newDir = {x: 0, y: -1}; break;
-          case 'ArrowDown': newDir = {x: 0, y: 1}; break;
-          case 'ArrowLeft': newDir = {x: -1, y: 0}; break;
-          case 'ArrowRight': newDir = {x: 1, y: 0}; break;
+      } else if (p2Keys.includes(key)) {
+        switch (key) {
+          case 'arrowup': newDir = {x: 0, y: -1}; break;
+          case 'arrowdown': newDir = {x: 0, y: 1}; break;
+          case 'arrowleft': newDir = {x: -1, y: 0}; break;
+          case 'arrowright': newDir = {x: 1, y: 0}; break;
         }
       }
     }
 
-    // Если мы нажали кнопку движения
     if (newDir) {
-      e.preventDefault(); // Блокируем прокрутку страницы
+      e.preventDefault(); // Блокируем прокрутку и прочие действия
       
       if (gameMode === 3) {
         if (isHost) {
@@ -1263,7 +1262,7 @@ const db = firebase.database();
           const s = snakes[0];
           if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
         } else {
-          if (p1Keys.includes(e.key)) {
+          if (p1Keys.includes(key)) {
             const s = snakes[0];
             if (!(s.dir.x === -newDir.x && s.dir.y === -newDir.y)) { s.nextDir = newDir; s.started = true; }
           } else {
